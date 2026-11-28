@@ -1547,10 +1547,10 @@ img.gi-g{height:1.15em;width:auto;vertical-align:-.2em;display:inline-block}.bm-
 
 /* === giao-dien/battle-bg.css === */
 /* NỀN CHIẾN ĐẤU CHUNG: mọi trận (PVE, Giang Hồ, Tỷ Võ, Luận Kiếm, Danh Tướng Lầu, Hang Tụ Linh...) dùng 1 ảnh nền.
-   Nạp SAU cascade-fixes.css. !important để đè cả nền riêng từng Ải (has-bg / style inline). Muốn đổi nền: thay file battle-bg.webp. */
+   Nạp SAU cascade-fixes.css. !important để đè cả nền riêng từng Ải (has-bg / style inline). Nền mặc định: trăng vàng; nền thứ hai do game.js chọn. */
 #battle-overlay .bf-field,
 #battle-overlay .bf-field.has-bg{
-  background:#0b1030 var(--bf-bg, url('giao-dien/battle-bg.webp?v=2')) center 85%/cover no-repeat !important;
+  background:#0b1030 var(--bf-bg, url('giao-dien/nen-dau/nen-dau-trang-vang.webp')) center 85%/cover no-repeat !important;
 }
 #battle-overlay .bf-field .bf-mount,
 #battle-overlay .bf-field .bf-ground{display:none !important}

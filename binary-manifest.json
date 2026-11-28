@@ -197,15 +197,16 @@
     ]
   },
   "duong-qua": {
-    "files": 7,
-    "bytes": 4077421,
-    "attack_image_named": true,
+    "files": 8,
+    "bytes": 5918408,
+    "attack_image_named": false,
     "ultimate_image_named": true,
     "names": [
       "duong-qua-atk.mp3",
       "duong-qua-atk.webp",
       "duong-qua-body.webp",
       "duong-qua-idle.webp",
+      "duong-qua-tornado.webp",
       "duong-qua-ult.mp3",
       "duong-qua-ult.webp",
       "duong-qua.webp"
@@ -748,12 +749,13 @@
     ]
   },
   "tuyet-de": {
-    "files": 6,
-    "bytes": 3600336,
+    "files": 7,
+    "bytes": 5089144,
     "attack_image_named": false,
     "ultimate_image_named": true,
     "names": [
       "tuyet-de-body.webp",
+      "tuyet-de-freeze.webp",
       "tuyet-de-fx.webp",
       "tuyet-de-idle.webp",
       "tuyet-de-ult.mp3",

@@ -1,0 +1,121 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "mh_td_scores",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "day",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "kind",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "score",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mh15_events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nextAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mh15_seasons",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nextAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mh15_events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "kind",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "open",
+          "order": "DESCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "mh15_events",
+      "fieldPath": "ranking",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mh15_events",
+      "fieldPath": "history",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mh15_events",
+      "fieldPath": "boss",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mh15_seasons",
+      "fieldPath": "ranking",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mh15_seasons",
+      "fieldPath": "history",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mh15_seasons",
+      "fieldPath": "boss",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mh15_profiles",
+      "fieldPath": "team",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "entries",
+      "fieldPath": "team",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mh15_guilds",
+      "fieldPath": "mem",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mh15_guilds",
+      "fieldPath": "apps",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mh15_guilds",
+      "fieldPath": "news",
+      "indexes": []
+    }
+  ]
+}

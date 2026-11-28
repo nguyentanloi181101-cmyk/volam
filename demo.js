@@ -104,6 +104,7 @@
     pvp = null; bossB = null; ghB = null; busy = false; isPlayerTurn = false; battleFast = false; ultTimeScale = 1;
     const o = $('battle-overlay');
     o.classList.remove('pvp-mode'); o.classList.add('demo-mode'); o.style.display = 'flex';
+    setBattleBg();
     $('ui-stage-title').innerText = 'DEMO'; $('ui-wave-title').innerText = ''; $('ui-enemy-name').innerText = '';
     build(); prepareDemo(); updateSlow();
   };

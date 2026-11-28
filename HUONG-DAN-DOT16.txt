@@ -1,0 +1,14 @@
+MỘNG HUYỀN GIANG HỒ — ĐỢT 16 · BANG HỘI SERVER TEST
+
+1. Sao lưu game và Firestore. Cập nhật sau đợt 15. ZIP chỉ có file đổi/mới; không cần đổi BIN. Giải nén vào thư mục gốc. Nếu admin.html đã được sửa riêng, hợp nhất panel cấp ví thay vì ghi đè toàn bộ.
+2. Dùng Firebase TEST riêng. Giữ functions/package.json, các module và rules/indexes từ đợt 15. Rules cuối mặc định cấm mọi truy cập client vào mh16_wallets và receipts; không mở quyền ghi. Tại thư mục gốc:
+   cd functions
+   npm install
+   node --test *.test.js
+   cd ..
+   firebase deploy --project <PROJECT_ID_TEST> --only functions:serverGuild
+3. Admin → Đợt 15 → xác nhận đội hình và cấp ví TEST bằng UID. Mỗi UID chỉ cấp 1 lần; không nhập tài nguyên từ save client, không đổi sang tài nguyên thật. Ví chỉ dùng trong chế độ Bang Hội mới. Game → Giang Hồ → Bang Hội toàn server. Đăng nhập tester và vào bang trước khi góp/đánh.
+4. Quyên góp mỗi loại 1 lần/ngày theo giờ VN: 100.000 bạc hoặc gạo = 40 Uy Tín/10.000 EXP; 100 vàng = 150 Uy Tín/50.000 EXP. Cấp bang tối đa 10, EXP cấp 1 là 5.000, mỗi cấp gấp đôi. Tụ Bảo Bồn: 100.000 bạc +50 hoặc 50 vàng +300; ngưỡng 1.000, phần dư giữ lại; thưởng ngẫu nhiên vào kho TEST, khi đầy người góp nhận 50 Thú Linh + 100 vàng TEST. Giới hạn 5 lượt/ngày là mặc định mới chưa chốt cân bằng.
+5. Boss bang thường có 7 loại, cấp mở 2/3/4/5/7/8/9, HP 2 triệu nhân đôi từng loại; HP chung theo bang, hồi thứ 2 và thứ 5 03:00 giờ VN. Mỗi người 2 lượt/ngày, 30 hiệp, hệ số công 3 (chỉ atk; chưa mô phỏng toàn bộ cơ chế sát thương gốc). Điểm Boss = floor(sát thương/20.000) + 100 khi hạ. Chỉ Basic-v1, không có replay, kỹ năng đặc thù hay Chí Tôn. Reset ngày và chu kỳ tính bằng giờ máy chủ. Quyền chuyển Bang Chủ chỉ Bang Chủ hiện tại. Ví/biên nhận thuộc UID không bị reset khi đổi bang.
+6. Giao dịch Firestore đọc trước ghi, trừ và cộng chung transaction, receipt theo requestId. UI giữ mã retry khi lỗi mạng trong phiên trang, không bảo đảm cùng mã sau reload. Không cho client gửi điểm/HP/giá. Mọi thông số đang dùng mặc định cố định, chưa nối cấu hình admin gốc. Biên nhận chưa tự dọn; cần chính sách lưu trữ và TTL khi production. Các tài nguyên và dữ liệu bang cũ không chuyển tự động. Không dùng kết quả/thưởng TEST cho phát hành.
+7. Kiểm thử: 27 bài Node test (bao gồm kiểm thử luồng Firestore giả lập tuần tự), cú pháp game.js, module server và inline HTML. Chưa deploy Firebase hoặc chạy emulator, chưa thử giao dịch song song thật hoặc giao diện trên máy người chơi. Cần thử 2 tài khoản cùng bang, gửi trùng ID, reset ngày, đầy bồn, HP chung, thiếu tài nguyên, chuyển quyền. Engine đầy đủ Ulti, Công Pháp, linh thú, bảo vật, Bang Chiến PvP, Chí Tôn, đấu giá, kỹ năng bang, kinh tế chính thức và chuyển bang cũ chưa xong.

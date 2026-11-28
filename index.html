@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Mộng Huyễn Giang Hồ - Full Game</title>
-  <link rel="stylesheet" href="game.css?v=6">   <!-- TOÀN BỘ CSS game gộp 1 file (xem banner === trong file) -->
+  <link rel="stylesheet" href="game.css?v=20261128bg2">   <!-- TOÀN BỘ CSS game gộp 1 file (xem banner === trong file) -->
   <style id="bf-icon-size">
     /* Icon trạng thái trên đầu tướng trong trận (choáng, độc, chảy máu, buff/debuff...). Muốn to/nhỏ hơn: đổi 2 số --bf-ic và --bf-ic-n */
     :root { --bf-ic: 26px; --bf-ic-n: 15px; --bf-lift: -22px; }  /* --bf-lift: số âm càng lớn thì icon càng cao hơn đầu tướng */
@@ -27,8 +27,9 @@
 (function(){if(location.hostname==='appassets.androidplatform.net'||!('serviceWorker' in navigator)||!window.isSecureContext)return;
  const sw=navigator.serviceWorker;let reloaded=false;
  sw.addEventListener('controllerchange',function(){if(!reloaded){reloaded=true;location.reload();}});
- sw.register('./hero-binary-sw.js?v=4',{scope:'./',updateViaCache:'none'}).catch(function(e){console.warn('HBN1 fallback:',e);});
+ sw.register('./hero-binary-sw.js?v=20261128bg5',{scope:'./',updateViaCache:'none'}).catch(function(e){console.warn('HBN1 fallback:',e);});
 })();</script>
+  <link rel="stylesheet" href="battle-quality.css?v=20261128d30">
 </head>
 <body>
 
@@ -122,6 +123,15 @@
           <div class="gh-logo">⚔️ PVE 🛡️</div>
         </div>
         <div class="gh-list">
+          <button class="gh-banner" style="min-height:70px;background:linear-gradient(135deg,#7f1d1d,#172554);color:#fde68a;border:2px solid #d4af37;border-radius:12px;font-size:19px;font-weight:bold" onclick="mh15Events('boss')">Boss thế giới · SERVER TEST</button>
+          <button class="gh-banner" style="min-height:70px;background:linear-gradient(135deg,#78350f,#172554);color:#fde68a;border:2px solid #d4af37;border-radius:12px;font-size:19px;font-weight:bold" onclick="mh15Events('pk')">Hoa Sơn Luận Kiếm · SERVER TEST</button>
+          <button class="gh-banner" style="min-height:64px;background:#172554;color:#fde68a;border:2px solid #d4af37;border-radius:12px;font-size:18px" onclick="mh15Events('season')">Thưởng cuối mùa · SERVER TEST</button>
+          <button class="gh-banner" style="min-height:64px;background:#14532d;color:#fde68a;border:2px solid #d4af37;border-radius:12px;font-size:18px" onclick="mh15Guild()">Bang Hội toàn server · TEST</button>
+          <button class="gh-banner" style="min-height:64px;background:#312e81;color:#fde68a;border:2px solid #d4af37;border-radius:12px;font-size:18px" onclick="mh18Combat()">Ulti V2 · 47 tướng · TEST</button>
+          <button class="gh-banner" style="min-height:64px;background:#164e63;color:#fde68a;border:2px solid #d4af37;border-radius:12px;font-size:18px" onclick="mh20Economy()">Kho · Chiêu Mộ · Nâng Tướng Server · TEST</button>
+          <button class="gh-banner" style="min-height:64px;background:#713f12;color:#fde68a;border:2px solid #d4af37;border-radius:12px;font-size:18px" onclick="mh22Mail()">Gift Code · Hộp Thư Server · TEST</button>
+          <button class="gh-banner" style="min-height:70px;background:linear-gradient(135deg,#312e81,#172554);color:#fde68a;border:2px solid #d4af37;border-radius:12px;font-size:19px;font-weight:bold" onclick="mhChallengeUI('tower')">⚔ Thí Luyện Thiên Tháp · 1000 tầng</button>
+          <button class="gh-banner" style="min-height:70px;background:linear-gradient(135deg,#14532d,#172554);color:#fde68a;border:2px solid #d4af37;border-radius:12px;font-size:19px;font-weight:bold" onclick="mhChallengeUI('secret')">✦ Thượng Cổ Bí Cảnh</button>
           <img class="gh-banner" alt="Thần Đàn" src="giang-ho/than-dan.webp" onclick="ghSoon('Thần Đàn')" loading="lazy" decoding="async" width="886" height="190">
           <img class="gh-banner" alt="Luận Kiếm" src="giang-ho/luan-kiem.webp" onclick="openLuanKiem()" loading="lazy" decoding="async" width="877" height="178">
           <img class="gh-banner" alt="Danh Tướng Lầu" src="giang-ho/danh-tuong-lau.webp" onclick="openTower()" loading="lazy" decoding="async" width="880" height="179">
@@ -348,10 +358,8 @@
       <div id="bf-units"></div>
     </div>
     <div class="bf-acts">
-        <button id="btn-all" class="btn-attack" onclick="castAll()" disabled>Ulti Tất Cả</button>
-        <button id="btn-end" class="btn-attack" onclick="endTurn()" disabled>Hết Lượt</button>
         <button id="btn-auto" class="btn-attack" onclick="toggleAuto()">Tự Động: BẬT</button>
-        <button id="btn-slow" class="btn-attack" onclick="toggleSlow()">Chậm: TẮT</button>
+        <button id="btn-slow" class="btn-attack" onclick="toggleSlow()">Tốc ×1</button>
         <button class="btn-close-battle" onclick="closeBattle()">Thoát</button>
     </div>
     <div class="bf-panel"><div class="bf-fit">
@@ -429,6 +437,9 @@
     <div class="md-sec">🔊 Âm thanh</div>
     <div class="set-row"><label>⚔️ Âm thanh skill<small>Âm tuyệt kỹ của từng tướng, âm đánh thường, hiệu ứng</small></label><button class="snd-sw" id="sw-skill" onclick="toggleAudio('skill')"></button></div>
     <div class="set-row"><label>🎵 Nhạc nền<small>Nhạc chill trong game</small></label><button class="snd-sw" id="sw-music" onclick="toggleAudio('music')"></button></div>
+    <div class="md-sec">🎨 Đồ họa chiến đấu</div>
+    <div class="set-row"><label for="bq-quality">Chất lượng<small>Giữ nguyên sprite, sát thương và tốc độ animation; giảm ánh sáng phụ ở mức thấp.</small></label><select id="bq-quality" class="bq-select"><option value="high">Cao</option><option value="medium">Trung bình</option><option value="low">Thấp</option></select></div>
+    <div class="set-row"><label for="bq-fps">Đo FPS<small>Hiển thị FPS, thời gian khung hình và số khung chậm trong trận.</small></label><input id="bq-fps" type="checkbox"></div>
     <div class="md-sec">☁️ Lưu đám mây (chơi mọi web, mọi máy)</div>
     <div id="cl-box"></div>
     <div class="set-saved" id="cl-msg" style="height:auto;min-height:16px"></div>
@@ -438,8 +449,9 @@
   <!-- ===== SCRIPT: nạp theo đúng thứ tự (các file dùng chung biến toàn cục, KHÔNG đổi thứ tự) ===== -->
   <script src="heros/hero-data.js?v=202611281401"></script>   <!-- dữ liệu 18 tướng -->
   <script src="cong-phap-data.js?v=2"></script>
-  <script src="hero-perf.js?v=20261128warmup1"></script>
-  <script src="game.js?v=20261128warmup1"></script>
-  <script src="demo.js?v=20261128warmup1"></script>   <!-- DEMO tướng: idle / đánh thường / ulti -->   <!-- TOÀN BỘ JS game gộp 1 file (xem banner === trong file) -->
+  <script src="battle-quality.js?v=20261128d30"></script>
+  <script src="hero-perf.js?v=20261128d31"></script>
+  <script src="game.js?v=20261128d31"></script>
+  <script src="demo.js?v=20261128bg2"></script>   <!-- DEMO tướng: idle / đánh thường / ulti -->   <!-- TOÀN BỘ JS game gộp 1 file (xem banner === trong file) -->
 </body>
 </html>

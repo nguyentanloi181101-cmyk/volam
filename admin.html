@@ -86,12 +86,6 @@ button{background:#26364a;border-color:#40516a;border-radius:7px;padding:9px 13p
 <style id="admin-icon-theme">
 .admin-icon{width:21px;height:21px;flex:0 0 21px;vertical-align:middle;color:#a8bbd1}h1>.admin-icon{width:30px;height:30px;color:var(--gold);margin-right:5px}#tabs-main button{display:flex;align-items:center;gap:11px;text-align:left}#tabs-main button.on .admin-icon{color:var(--gold)}#tabs-main button:not(.on):hover .admin-icon{color:#fff}#tabs-main button.on{background:#e8c47b20;color:var(--gold);border-color:#e8c47b66}
 </style>
-<script>/* HBN1: claim the page before subsequent asset requests. */
-(function(){if(location.hostname==='appassets.androidplatform.net'||!('serviceWorker' in navigator)||!window.isSecureContext)return;
- const sw=navigator.serviceWorker;let reloaded=false;
- sw.addEventListener('controllerchange',function(){if(!reloaded){reloaded=true;location.reload();}});
- sw.register('./hero-binary-sw.js?v=4',{scope:'./',updateViaCache:'none'}).catch(function(e){console.warn('HBN1 fallback:',e);});
-})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -115,7 +109,7 @@ button{background:#26364a;border-color:#40516a;border-radius:7px;padding:9px 13p
 
   <div id="v-panel" class="hide">
     <div class="card row" style="align-items:center">
-      <div>Đang đăng nhập: <b id="who"></b></div>
+      <div>Đang đăng nhập: <b id="who"></b></div><button onclick="mh9Open()">Vận hành server</button>
       <div class="fix" style="margin-left:auto"><button onclick="auth.signOut()">Đăng xuất</button></div>
     </div>
     <div class="tabs main" id="tabs-main"></div>
@@ -125,7 +119,7 @@ button{background:#26364a;border-color:#40516a;border-radius:7px;padding:9px 13p
     <div id="s-cfg">
       <div id="t-hero" class="card"></div><div id="t-prog" class="card hide"></div><div id="t-ts" class="card hide"></div><div id="t-lt" class="card hide"></div><div id="t-eq" class="card hide"></div>
       <div id="t-boss" class="card hide"></div><div id="t-foe" class="card hide"></div><div id="t-exp" class="card hide"></div><div id="t-pve" class="card hide"></div>
-      <div id="t-sta" class="card hide"></div><div id="t-rec" class="card hide"></div><div id="t-pvp" class="card hide"></div><div id="t-luan" class="card hide"></div><div id="t-hang" class="card hide"></div><div id="t-bd" class="card hide"></div><div id="t-ql" class="card hide"></div><div id="t-tower" class="card hide"></div><div id="t-misc" class="card hide"></div><div id="t-skill" class="card hide"></div><div id="t-tt" class="card hide"></div><div id="t-g2" class="card hide"></div><div id="t-ky" class="card hide"></div><div id="t-gp" class="card hide"></div>
+      <div id="t-sta" class="card hide"></div><div id="t-rec" class="card hide"></div><div id="t-pvp" class="card hide"></div><div id="t-luan" class="card hide"></div><div id="t-hang" class="card hide"></div><div id="t-bd" class="card hide"></div><div id="t-ql" class="card hide"></div><div id="t-tower" class="card hide"></div><div id="t-mh8" class="card hide"></div><div id="t-misc" class="card hide"></div><div id="t-skill" class="card hide"></div><div id="t-tt" class="card hide"></div><div id="t-g2" class="card hide"></div><div id="t-ky" class="card hide"></div><div id="t-gp" class="card hide"></div>
     </div>
     <div id="s-mail" class="hide"><div id="t-mail" class="card"></div></div>
     <div id="s-quest" class="hide"><div id="t-quest" class="card"></div></div>
@@ -140,10 +134,10 @@ button{background:#26364a;border-color:#40516a;border-radius:7px;padding:9px 13p
         <div class="row">
           <div><label>Mã (A-Z, 0-9, _ -, 4–32 ký tự)</label>
             <div style="display:flex;gap:6px"><input id="gc-code" maxlength="32" placeholder="vd: TETMOI2026" style="text-transform:uppercase"><button onclick="gcGen()" style="flex:0 0 auto">🎲 Ngẫu nhiên</button></div></div>
-          <div><label>Số lượt dùng tối đa (0 = không giới hạn)</label><input id="gc-max" type="number" min="0" value="0"></div>
+          <div><label>Số lượt dùng tối đa (0 = không giới hạn)</label><input id="gc-max" type="number" min="0" value="1"></div>
           <div><label>Hết hạn (bỏ trống = vô thời hạn)</label><input id="gc-exp" type="datetime-local"></div>
         </div>
-        <label>Ghi chú (chỉ admin thấy)</label><input id="gc-note" maxlength="100" placeholder="vd: Quà bù bảo trì 02/11">
+        <div class="row"><div><label>Loại mã</label><select id="gc-kind"><option value="sale">Mã bán / cá nhân</option><option value="event">Sự kiện</option><option value="bound">Chỉ định UID</option><option value="starter">Tân thủ (một lần mỗi tài khoản)</option></select></div><div><label>Giá bán (VND, chỉ ghi sổ)</label><input id="gc-price" type="number" min="0" step="1" value="0"></div><div><label>UID chỉ định (loại chỉ định)</label><input id="gc-uid" maxlength="128"></div><div><label>Số mã tạo (1–1000)</label><input id="gc-count" type="number" min="1" max="1000" value="1"></div></div><label>Ghi chú (chỉ admin thấy)</label><input id="gc-note" maxlength="100" placeholder="vd: Quà bù bảo trì 02/11">
         <label style="margin-top:14px">Chế độ phần thưởng</label>
         <select id="gc-mode" onchange="gcMode()">
           <option value="custom">Tuỳ chọn — tự chọn từng phần thưởng</option>
@@ -178,7 +172,7 @@ button{background:#26364a;border-color:#40516a;border-radius:7px;padding:9px 13p
         <div id="gc-msg" class="msg"></div>
       </div>
       <div class="card">
-        <div class="row" style="align-items:center"><h2 style="margin:0">Danh sách mã</h2><div class="fix" style="margin-left:auto"><button onclick="gcLoad()">↻ Tải lại</button></div></div>
+        <div class="row" style="align-items:center"><h2 style="margin:0">Danh sách mã</h2><div class="fix" style="margin-left:auto"><button onclick="gcLoad()">↻ Tải lại</button> <button onclick="gcExport()">Xuất CSV</button></div></div>
         <div class="scroll2"><table><thead><tr><th>Mã</th><th>Quà</th><th>Đã dùng</th><th>Hết hạn</th><th>Trạng thái</th><th></th></tr></thead><tbody id="gc-tb"></tbody></table></div>
       </div>
     </div>
@@ -249,6 +243,7 @@ button{background:#26364a;border-color:#40516a;border-radius:7px;padding:9px 13p
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <style>
 .gi{height:1.3em;width:auto;vertical-align:-.3em;margin-right:.2em;object-fit:contain}
 .gi-pv{height:30px;width:30px;flex:0 0 30px;object-fit:contain;align-self:center}
@@ -272,6 +267,7 @@ window.CP_BOOKS.slice(1).forEach(b=>{GI_NAME[b.name]='giao-dien/vat-pham-game/co
 GI_NAME['Thẻ Chiêu Mộ Sơ Cấp'] = 'vat-pham-game/the-chieu-mo/so-cap.png';
 GI_NAME['Thẻ Chiêu Mộ Cao Cấp'] = 'vat-pham-game/the-chieu-mo/cao-cap.png';
 [['Ngọc HP','ngo-hp'],['Ngọc Công','ngoc-cong'],['Ngọc Thủ','ngoc-thu'],['Ngọc Tốc','ngoc-toc']].forEach(p => GI_NAME[p[0]] = 'vat-pham-game/ngoc/' + p[1] + '.webp');
+[['Bảo Đan','bao-dan'],['Huyền Đan','huyen-dan'],['Kim Đan','kim-dan'],['Đế Đan','de-dan']].forEach(([n,f])=>GI_NAME[n]='vat-pham-game/trang-bi/'+f+'.png');
 const GI_ALT = { 'Ngọc HP': 'vat-pham-game/ngoc/ngoc-hp.webp' };   // game dự phòng tên file ngoc-hp khi không có ngo-hp
 [['Tiên Phù','tien-phu'],['Tôn Phù','ton-phu'],['Vương Phù','vuong-phu'],['Ma Phù','ma-phu'],['Thánh Phù','thanh-phu'],['Hoàng Phù','hoang-phu'],['Đế Phù','de-phu']].forEach(p => GI_NAME[p[0]] = 'vat-pham-game/phu-linh/' + p[1] + '.webp');
 GI_NAME['Thần Đan'] = GI.than; GI_NAME['Tiên Đan'] = GI.tien; GI_NAME['Viên Thể Lực'] = GI.pill; GI_NAME['Búa'] = GI.hammer;
@@ -419,12 +415,13 @@ function prune(o) {   // bỏ trường rỗng / object rỗng
 }
 async function save() {
   if (mainTab === 'adv' && !advApply(true)) return;
+  for(const [group,label,key,d,min,max,integer] of MH8_FIELDS){const v=getp(['mh8',...key.split('.')]);if(v!==undefined&&v!==null&&v!==''&&(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max||(integer&&!Number.isInteger(v))))return say('bar-msg','Thông số không hợp lệ: '+label+' ('+min+'–'+max+')',false);}
   const out = prune(cfg) || {};
   for(let i=1;i<=4;i++){const raw=getp(['congphap','cost',String(i)]);if(Array.isArray(raw)&&raw.length===0){out.congphap=out.congphap||{};out.congphap.cost=out.congphap.cost||{};out.congphap.cost[i]=[];}}
   out.pvp = out.pvp || {}; PVP_ZERO.forEach(k => { out.pvp[k] = 0; });   // Tỷ Võ không còn cộng chỉ số
   $('btn-save').disabled = true; say('bar-msg', 'Đang lưu…');
   try {
-    await db.collection('game_config').doc('main').set({ json: JSON.stringify(out), t: Date.now(), by: auth.currentUser.uid });
+    const batch=db.batch(); batch.set(db.collection('game_config').doc('main'), { json: JSON.stringify(out), t: Date.now(), by: auth.currentUser.uid }); mh9Audit(batch,'config.save','main'); await batch.commit();
     cfg = out; say('bar-msg', '✔ Đã lưu lúc ' + new Date().toLocaleTimeString('vi-VN') + '. Người chơi sẽ nhận số mới khi mở/tải lại game.'); renderCur();
   } catch (e) { say('bar-msg', 'Lỗi: ' + (e.code || e.message) + (e.code === 'permission-denied' ? ' (kiểm tra quy tắc Firestore game_config + document admins/UID)' : ''), false); }
   finally { $('btn-save').disabled = false; }
@@ -471,6 +468,7 @@ const BEASTS = ['Kỳ Lân','Xích Vũ','Tiên Lộc','Long Quy','Báo Tuyết',
 Object.assign(ITEMS, { 'Đá Xanh Lá':'💚','Đá Tím':'💜','Đá Đen':'⚫','Đá Vàng':'💛','Đá Cam':'🧡','Đá Đỏ':'❤️','Đá Trắng':'🤍','Bí Kíp':'📗','Yếu Quyết':'📘','Vô Tự Thiên Thư':'📙' });
 Object.assign(ITEMS, { 'Ngọc HP':'❤️','Ngọc Công':'⚔️','Ngọc Thủ':'🛡️','Ngọc Tốc':'👟','Tiên Phù':'📜','Tôn Phù':'📜','Vương Phù':'📜','Ma Phù':'📜','Thánh Phù':'📜','Hoàng Phù':'📜','Đế Phù':'📜' });   // Ngọc + Linh Phù (game: js/items/gem-phu.js) — thưởng loại "Vật phẩm" đúng tên này
 window.CP_BOOKS.slice(1).forEach(b=>{ITEMS[b.name]='📜';});
+Object.assign(ITEMS,{'Bảo Đan':'💊','Huyền Đan':'💊','Kim Đan':'💊','Đế Đan':'💊'});
 ITEMS['Thẻ Chiêu Mộ Sơ Cấp'] = '🎴'; ITEMS['Thẻ Chiêu Mộ Cao Cấp'] = '🎴';   // thẻ nằm trong Túi Đồ, game nhận qua { t:'item', name:'Thẻ Chiêu Mộ ...' }   // quà tặng được Đá Tụ Linh / sách kỹ năng
 const CUSTOM = '__custom';
 const LINH_THU_REWARDS = [[1,"Bạch Hổ"],[2,"Thanh Long"],[3,"Chu Tước"],[4,"Huyền Vũ"],[5,"Cửu Vĩ Hồ"],[6,"Thiên Lộc"]];
@@ -541,7 +539,7 @@ function rlCfg(id, path, def, redraw) {
 
 /* ================= ĐIỀU HƯỚNG ================= */
 const MAIN = [['cfg', '⚙️ Thông số game'], ['mail', '📬 Hộp Thư'], ['quest', '🎯 Nhiệm Vụ'], ['event', '🎪 Sự Kiện'], ['gift', '🎁 Gift Code'], ['players', '👥 Người chơi'], ['adv', '🧰 Nâng cao (JSON)']];
-const SUB = [['hero', '🧙 Tướng'], ['prog', '📈 Cấp / Sao tướng'], ['ts', '🏺 Bảo Vật'], ['lt', '🐾 Linh Thú'], ['eq', '🛡️ Trang bị'], ['boss', '🐲 Boss & Lò Luyện Hỏa'], ['foe', '👹 Địch PVE'], ['exp', '✨ Cấp & EXP'], ['pve', '🎁 Thưởng PVE'], ['sta', '⚡ Thể lực'], ['rec', '🎴 Chiêu Mộ'], ['pvp', '🥊 Tỷ Võ'], ['luan', '⚔️ Luận Kiếm'], ['hang', '💎 Hang Tụ Linh'], ['bd', '💰 Bảo Khố, Đào Tiên & Trốn'], ['ql', '💎 Phẩm chất tướng'], ['tower', '🗼 Danh Tướng Lầu'], ['skill', '⚔️ Chiêu thức & chiến đấu'], ['tt', '🦄 Thần Thú'], ['g2', '🏰 Bang Hội & Đại Sảnh'], ['misc', '🧩 Khác'], ['ky', '🌟 Kỳ Ngộ'], ['gp', '🛠️ Ngọc, Phù, Trang bị & Bang']];
+const SUB = [['hero', '🧙 Tướng'], ['prog', '📈 Cấp / Sao tướng'], ['ts', '🏺 Bảo Vật'], ['lt', '🐾 Linh Thú'], ['eq', '🛡️ Trang bị'], ['boss', '🐲 Boss & Lò Luyện Hỏa'], ['foe', '👹 Địch PVE'], ['exp', '✨ Cấp & EXP'], ['pve', '🎁 Thưởng PVE'], ['sta', '⚡ Thể lực'], ['rec', '🎴 Chiêu Mộ'], ['pvp', '🥊 Tỷ Võ'], ['luan', '⚔️ Luận Kiếm'], ['hang', '💎 Hang Tụ Linh'], ['bd', '💰 Bảo Khố, Đào Tiên & Trốn'], ['ql', '💎 Phẩm chất tướng'], ['tower', '🗼 Danh Tướng Lầu'], ['skill', '⚔️ Chiêu thức & chiến đấu'], ['tt', '🦄 Thần Thú'], ['g2', '🏰 Bang Hội & Đại Sảnh'], ['mh8','⚙️ Nâng cấp mới'], ['misc', '🧩 Khác'], ['ky', '🌟 Kỳ Ngộ'], ['gp', '🛠️ Ngọc, Phù, Trang bị & Bang']];
 const CFG_TABS = ['cfg', 'mail', 'quest', 'event', 'adv'];   // các mục dùng chung nút "Lưu cấu hình"
 let mainTab = 'cfg', subTab = 'hero', heroSel = 0, loaded = {};
 const ADMIN_NAV_ICONS = {"cfg": "<svg class=\"admin-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16M4 17h16M8 4v6m8 4v6\"/></svg>", "mail": "<svg class=\"admin-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5h18v14H3z M3 5l9 8 9-8\"/></svg>", "quest": "<svg class=\"admin-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 5h11v16H4V5h2 M9 3h6v4H9z M8 13l2 2 5-5\"/></svg>", "event": "<svg class=\"admin-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18v15H3z M7 3v6m10-6v6M3 11h18 M12 13l1 2 2 1-2 1-1 2-1-2-2-1 2-1z\"/></svg>", "gift": "<svg class=\"admin-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 9h18v4H3z M5 13v8h14v-8M12 9v12 M12 9C3 9 5 1 9 4l3 5c9 0 7-8 3-5z\"/></svg>", "players": "<svg class=\"admin-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M17 4a4 4 0 0 1 0 7m1 4a4 4 0 0 1 4 4v2\"/></svg>", "adv": "<svg class=\"admin-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 4H5v16h3m8-16h3v16h-3 M13 8l-2 8\"/></svg>", "brand": "<svg class=\"admin-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2l9 4v6c0 5-5 9-9 10-4-1-9-5-9-10V6z M8 12l3 3 5-6\"/></svg>"};
@@ -562,7 +560,10 @@ function goMain(t) {
   renderNav(); renderCur();
 }
 function goSub(t) { subTab = t; renderNav(); renderCur(); }
-const RENDER = { hero: () => renderHero(), prog: () => renderProg(), ts: () => renderTs(), lt: () => renderLt(), eq: () => renderEq(), boss: () => renderBoss(), foe: () => renderFoe(), exp: () => renderExp(), pve: () => renderPve(), sta: () => renderSta(), rec: () => renderRec(), pvp: () => renderPvp(), luan: () => renderLuan(), hang: () => renderHang(), bd: () => renderBd(), ql: () => renderQl(), tower: () => renderTower(), misc: () => renderMisc(), skill: () => renderSkill(), tt: () => renderTT(), g2: () => renderG2(), ky: () => renderKy(), gp: () => renderGp() };
+
+const MH8_FIELDS = [["Luận Kiếm", "Thưởng mốc 50 (Bảo Đan)", "luan.50", 10, 0, 100000, true], ["Luận Kiếm", "Thưởng mốc 100 (Bảo Đan)", "luan.100", 20, 0, 100000, true], ["Luận Kiếm", "Thưởng mốc 200 (Bảo Đan)", "luan.200", 40, 0, 100000, true], ["Luận Kiếm", "Thưởng mốc 500 (Bảo Đan)", "luan.500", 100, 0, 100000, true], ["Chiêu mộ", "Số lượt bảo hiểm phẩm tím", "pity", 50, 1, 10000, true], ["Lò Luyện Đan", "Tiên Đan / 1 Bảo Đan", "forge.0", 10, 1, 100000, true], ["Lò Luyện Đan", "Bảo Đan / 1 Huyền Đan", "forge.1", 5, 1, 100000, true], ["Lò Luyện Đan", "Huyền Đan / 1 Kim Đan", "forge.2", 5, 1, 100000, true], ["Lò Luyện Đan", "Kim Đan / 1 Đế Đan", "forge.3", 5, 1, 100000, true], ["Thiên Tháp", "Hệ số độ khó tăng mỗi tầng", "tower.step", 0.12, 0, 10, false], ["Bí Cảnh", "Hệ số độ khó", "secret.scale", 3, 0.1, 10000, false], ["Thiên Tháp", "Đế Đan mỗi 100 tầng", "tower.r100", 5, 1, 100000, true], ["Thiên Tháp", "Kim Đan mỗi 50 tầng", "tower.r50", 5, 1, 100000, true], ["Thiên Tháp", "Huyền Đan mỗi 10 tầng", "tower.r10", 5, 1, 100000, true], ["Thiên Tháp", "Bảo Đan tầng thường", "tower.r1", 1, 1, 100000, true], ["Bí Cảnh", "Huyền Đan mỗi ngày", "secret.reward", 5, 1, 100000, true], ["Duyên Phận", "Thần Điêu Hiệp Lữ · dodge (%)", "bond.0.dodge", 10, 0, 100, false], ["Duyên Phận", "Ngũ Tuyệt · hp (%)", "bond.1.hp", 15, 0, 100, false], ["Duyên Phận", "Ngũ Tuyệt · atk (%)", "bond.1.atk", 15, 0, 100, false], ["Duyên Phận", "Ngũ Tuyệt · def (%)", "bond.1.def", 15, 0, 100, false], ["Duyên Phận", "Tây Thiên Thỉnh Kinh · hp (%)", "bond.2.hp", 15, 0, 100, false], ["Duyên Phận", "Tây Thiên Thỉnh Kinh · def (%)", "bond.2.def", 10, 0, 100, false], ["Duyên Phận", "Kiếm Đạo Chí Tôn · pierce (%)", "bond.3.pierce", 10, 0, 100, false], ["Duyên Phận", "Truyền Thuyết Dân Gian · hp (%)", "bond.4.hp", 15, 0, 100, false], ["Duyên Phận", "Tiếu Ngạo Giang Hồ · acc (%)", "bond.5.acc", 10, 0, 100, false], ["Duyên Phận", "Thiên Địa Song Đế · atk (%)", "bond.6.atk", 8, 0, 100, false], ["Duyên Phận", "Lục Hoa Tri Kỷ · dodge (%)", "bond.7.dodge", 8, 0, 100, false], ["Duyên Phận", "Thiên Đình Thần Tướng · def (%)", "bond.8.def", 10, 0, 100, false], ["Linh Thú", "Hổ Uy · atk (%)", "pet.0.pct.atk", 8, 0, 100, false], ["Linh Thú", "Hổ Uy · pierce (cộng thẳng)", "pet.0.flat.pierce", 500, 0, 100000, true], ["Linh Thú", "Long Hồn · hp (%)", "pet.1.pct.hp", 8, 0, 100, false], ["Linh Thú", "Long Hồn · atk (%)", "pet.1.pct.atk", 4, 0, 100, false], ["Linh Thú", "Phượng Viêm · atk (%)", "pet.2.pct.atk", 5, 0, 100, false], ["Linh Thú", "Phượng Viêm · critDmg (cộng thẳng)", "pet.2.flat.critDmg", 10, 0, 100000, true], ["Linh Thú", "Huyền Giáp · hp (%)", "pet.3.pct.hp", 8, 0, 100, false], ["Linh Thú", "Huyền Giáp · def (%)", "pet.3.pct.def", 10, 0, 100, false], ["Linh Thú", "Huyền Giáp · block (cộng thẳng)", "pet.3.flat.block", 3, 0, 100000, true], ["Linh Thú", "Huyễn Ảnh · dodge (%)", "pet.4.pct.dodge", 10, 0, 100, false], ["Linh Thú", "Huyễn Ảnh · tough (cộng thẳng)", "pet.4.flat.tough", 5, 0, 100000, true], ["Linh Thú", "Lộc Phúc · hp (%)", "pet.5.pct.hp", 6, 0, 100, false], ["Linh Thú", "Lộc Phúc · heal (%)", "pet.5.pct.heal", 10, 0, 100, false], ["Bộ Bảo Vật", "Bá Vương · atk (%)", "set.0.pct.atk", 8, 0, 100, false], ["Bộ Bảo Vật", "Bá Vương · pierce (cộng thẳng)", "set.0.flat.pierce", 1000, 0, 100000, true], ["Bộ Bảo Vật", "Hộ Thể · hp (%)", "set.1.pct.hp", 10, 0, 100, false], ["Bộ Bảo Vật", "Hộ Thể · def (%)", "set.1.pct.def", 8, 0, 100, false], ["Bộ Bảo Vật", "Thiên Cơ · dodge (%)", "set.2.pct.dodge", 8, 0, 100, false], ["Bộ Bảo Vật", "Thiên Cơ · acc (cộng thẳng)", "set.2.flat.acc", 50, 0, 100000, true]];
+function renderMH8(){const groups=[...new Set(MH8_FIELDS.map(x=>x[0]))];$('t-mh8').innerHTML='<h2>Thông số nâng cấp mới</h2><p>Để trống để dùng mặc định. Bấm Lưu cấu hình; người chơi tải lại game. Chỉ chỉnh các chỉ số hiện có, không đổi công thức chiến đấu.</p>'+groups.map(group=>'<h3>'+esc(group)+'</h3><table style="width:100%">'+MH8_FIELDS.filter(x=>x[0]===group).map(([g,label,key,d,min,max,integer])=>'<tr><td>'+esc(label)+'<br><small>'+min+'–'+max+'</small></td><td>'+num(['mh8',...key.split('.')],d,'min="'+min+'" max="'+max+'"')+'</td></tr>').join('')+'</table>').join('')+'<button class="dng" onclick="if(confirm(\'Khôi phục thông số nâng cấp mới?\')){delete cfg.mh8;renderMH8()}">Khôi phục mặc định mục này</button>';}
+const RENDER = { mh8: () => renderMH8(), hero: () => renderHero(), prog: () => renderProg(), ts: () => renderTs(), lt: () => renderLt(), eq: () => renderEq(), boss: () => renderBoss(), foe: () => renderFoe(), exp: () => renderExp(), pve: () => renderPve(), sta: () => renderSta(), rec: () => renderRec(), pvp: () => renderPvp(), luan: () => renderLuan(), hang: () => renderHang(), bd: () => renderBd(), ql: () => renderQl(), tower: () => renderTower(), misc: () => renderMisc(), skill: () => renderSkill(), tt: () => renderTT(), g2: () => renderG2(), ky: () => renderKy(), gp: () => renderGp() };
 function renderCur() {
   if (mainTab === 'cfg') RENDER[subTab]();
   else if (mainTab === 'mail') renderMail();
@@ -1142,10 +1143,11 @@ function cpAdminHTML(){
   return `<h2>Công Pháp — 47 tướng / 4 giai</h2><div class="note">Thông số theo giai thay thế thông số gốc, không cộng chồng. Ô trống dùng mặc định. Tỷ lệ 0.5 = 50%, trừ LD_TOUGH_DOWN nhập trực tiếp %; điểm/hiệp nhập số nguyên.</div><label>Sao tối thiểu</label>${num(['congphap','minStar'],6,'min="1" max="6"')}<h3>Nguyên liệu nâng giai</h3><div class="note">Để trống = dùng giá mặc định 100/200/400/800 quyển đúng giai. Có thể ghi đè bằng JSON; [] = miễn phí (chỉ dùng nếu chủ game muốn).</div>${names.slice(1).map((n,i)=>{const v=getp(['congphap','cost',String(i+1)]);return `<label>${giItemImg(window.CP_BOOKS[i+1].name)} ${n} · mặc định ${window.CP_BOOKS[i+1].n} quyển</label><textarea onchange="cpAdminCost(${i+1},this)" placeholder="${esc(JSON.stringify(window.CP_BOOK_COST(i+1)))}">${Array.isArray(v)?esc(JSON.stringify(v)):''}</textarea>`}).join('')}<h3>Thông số từng tướng</h3>${Object.entries(window.CP_SKILL_DATA).map(([id,d])=>`<details class="item"><summary>${esc(d.name)}</summary><div class="note">${esc(d.keep)}</div>${names.slice(1).map((n,i)=>`<h3>${n}</h3><div class="grid">${d.fields.map(([k,l,unit])=>`<div><label>${esc(l)} (${unit==='%'?'tỷ lệ':unit==='P'?'%':'điểm/số'}) <code>${k}</code></label>${num(['congphap','skills',id,String(i+1),k],d.tiers[i][k],'min="0"')}</div>`).join('')}</div>`).join('')}</details>`).join('')}`;
 }
 
+function ltAdminHTML(){const rules=[['Bảo Đan',[['hp','HP',1000],['def','Thủ',100]]],['Huyền Đan',[['dodge','Né',100],['acc','Chính xác',100]]],['Kim Đan',[['atk','Công',500],['pierce','Phá giáp',500]]],['Đế Đan',[['crit','Bạo',1],['critDmg','Bạo sát',1],['tough','Kháng bạo',1]]]];return `<h2>Luyện Thể — ăn đan nhiều lần</h2><div class="note">Chỉ số cộng cố định mỗi viên. Thay đổi hệ số áp dụng cả số đan đã ăn. Giới hạn 0 = không giới hạn.</div><label>Sao tối thiểu</label>${num(['luyenthe','minStar'],1,'min="1"')}${rules.map(([n,r],i)=>`<h3>${giItemImg(n)} ${n}</h3><div class="grid">${r.map(([k,l,v])=>`<div><label>${l} mỗi viên</label>${num(['luyenthe','dan',String(i),k],v,'min="0"')}</div>`).join('')}<div><label>Giới hạn mỗi tướng</label>${num(['luyenthe','dan',String(i),'limit'],0,'min="0"')}</div></div>`).join('')}`;}
 function renderSkill() {
   $('t-skill').innerHTML = `<h2>Chiêu thức & chiến đấu</h2>
     <div class="note">Các hệ số cân bằng của tuyệt kỹ từng tướng và luật trúng / sát thương chung. Áp dụng cho PvE, Giang Hồ, Tỷ Võ, boss bang. Số lần / số đòn nên là số nguyên. Để trống = mặc định (chữ mờ). Mô tả kỹ năng trong màn tướng tự cập nhật theo số mới.</div>
-    ${cpAdminHTML()}${SKILL_GROUPS.map(g => `<h3>${g[0]}</h3><div class="grid">${g[1].map(([k, l]) => `<div><label>${l} <code>${k}</code></label>${num(['skill', k], DEF.skill[k] ?? '', 'min="0"')}</div>`).join('')}</div>`).join('')}`;
+    ${ltAdminHTML()}${cpAdminHTML()}${SKILL_GROUPS.map(g => `<h3>${g[0]}</h3><div class="grid">${g[1].map(([k, l]) => `<div><label>${l} <code>${k}</code></label>${num(['skill', k], DEF.skill[k] ?? '', 'min="0"')}</div>`).join('')}</div>`).join('')}`;
 }
 
 /* ================= THẦN THÚ ================= */
@@ -1346,28 +1348,41 @@ function gcMode() {
   $('gc-full').classList.toggle('hide', !full); $('gc-cust').classList.toggle('hide', full);
   if (full) gcFullInfo(); else gcRenderRw();
 }
-function gcGen() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint32Array(10); crypto.getRandomValues(b); $('gc-code').value = Array.from(b, x => A[x % A.length]).join(''); }
+function gcRandom() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint32Array(24); crypto.getRandomValues(b); return Array.from(b, x => A[x % A.length]).join(''); }
+function gcGen(){ $('gc-code').value=gcRandom(); }
 async function gcCreate() {
-  const code = ($('gc-code').value || '').replace(/\s+/g, '').toUpperCase();
+  const count=Number($('gc-count').value); if(!Number.isInteger(count)||count<1||count>1000) return say('gc-msg','Số mã phải từ 1–1000',false);
+  const kind=$('gc-kind').value, targetUid=$('gc-uid').value.trim(), price=Number($('gc-price').value);
+  if(kind==='bound'&&!targetUid) return say('gc-msg','Cần UID chỉ định',false);
+  if(!Number.isSafeInteger(price)||price<0) return say('gc-msg','Giá không hợp lệ',false);
+  const code = ($('gc-code').value || gcRandom()).replace(/\s+/g, '').toUpperCase();
   if (!/^[A-Z0-9_-]{4,32}$/.test(code)) return say('gc-msg', 'Mã chỉ gồm A-Z, 0-9, _ - và dài 4–32 ký tự.', false);
   const full = $('gc-mode').value === 'full';
   const rewards = rwClean(full ? gcBuildFull() : gcRw);
   if (rewards.some(r => r.t === 'item' && !r.name)) return say('gc-msg', 'Vật phẩm "Tên khác" chưa có tên.', false);
   if (!rewards.length) return say('gc-msg', 'Hãy thêm ít nhất 1 phần thưởng (số lượng ≥ 1).', false);
-  const max = Math.max(0, Math.floor(Number($('gc-max').value) || 0));
+  const max = ['sale','bound'].includes(kind)?1:Math.max(0,Math.floor(Number($('gc-max').value)||0));
   const expV = $('gc-exp').value, exp = expV ? new Date(expV).getTime() : 0;
   if (expV && !(exp > Date.now())) return say('gc-msg', 'Ngày hết hạn phải ở tương lai.', false);
   const ref = db.collection('gift_codes').doc(code);
   $('gc-create').disabled = true;
   try {
-    if ((await ref.get()).exists) { say('gc-msg', 'Mã này đã tồn tại. Hãy chọn mã khác.', false); return; }
-    await ref.set({ rewards, mode: full ? 'full' : 'custom', max, used: 0, exp, enabled: true, note: ($('gc-note').value || '').trim(), created: Date.now(), by: auth.currentUser.uid });
-    say('gc-msg', '✔ Đã tạo mã ' + code + ' — ' + (full ? 'FULL vật phẩm (' + fmt(rewards.length) + ' dòng quà)' : rewards.map(rwText).join(', ')));
-    $('gc-code').value = ''; $('gc-note').value = ''; gcLoad();
+    let made=[];
+    for(let i=0;i<count;i++){
+      const id=count===1?code:gcRandom(), r=db.collection('gift_codes').doc(id);
+      await db.runTransaction(async tx=>{if((await tx.get(r)).exists) throw Error('Mã đã tồn tại: '+id); tx.set(r,{rewards,mode:full?'full':'custom',kind,targetUid:kind==='bound'?targetUid:'',price,sold:false,max,used:0,exp,enabled:true,note:$('gc-note').value.trim(),created:Date.now(),by:auth.currentUser.uid});mh9Audit(tx,'gift.create',id);});
+      made.push(id); say('gc-msg','Đã tạo '+made.length+'/'+count+' mã. Mã cuối: '+id);
+    }
+    $('gc-code').value=''; gcLoad();
   } catch (e) { say('gc-msg', 'Lỗi: ' + (e.code || e.message) + (e.code === 'permission-denied' ? ' (kiểm tra quy tắc Firestore + document admins/UID)' : ''), false); }
   finally { $('gc-create').disabled = false; }
 }
 let gcCache = {};
+function gcExport(){
+ const escCsv=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+ const rows=[['Mã','Loại','Giá VND','Đã bán','Đã dùng','Tối đa','UID chỉ định','Bật'],...Object.entries(gcCache).map(([id,d])=>[id,d.kind||'event',d.price||0,d.sold?'Có':'Không',d.used||0,d.max||0,d.targetUid||'',d.enabled?'Có':'Không'])];
+ const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(escCsv).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})); const link=document.createElement('a');link.href=url;link.download='gift-codes.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 async function gcLoad() {
   $('gc-tb').innerHTML = '<tr><td colspan="6" style="color:var(--mut)">Đang tải…</td></tr>';
   try {
@@ -1378,10 +1393,10 @@ async function gcLoad() {
     $('gc-tb').innerHTML = ids.map(id => {
       const d = gcCache[id], expired = d.exp && Date.now() > d.exp, full = d.max && d.used >= d.max;
       const st = !d.enabled ? '<span class="tag off">Đã tắt</span>' : expired ? '<span class="tag off">Hết hạn</span>' : full ? '<span class="tag off">Hết lượt</span>' : '<span class="tag on">Đang hoạt động</span>';
-      return `<tr><td><code>${esc(id)}</code>${d.note ? `<div style="color:var(--mut);font-size:12px">${esc(d.note)}</div>` : ''}</td>
+      return `<tr><td><code>${esc(id)}</code><div>${esc(d.kind||"event")} · ${fmt(d.price||0)} đ · ${d.sold?"Đã bán":"Chưa bán"}</div>${d.note ? `<div style="color:var(--mut);font-size:12px">${esc(d.note)}</div>` : ''}</td>
         <td>${(d.rewards || []).length > 10 ? `<details><summary>${d.mode === 'full' ? '🎁 FULL vật phẩm' : 'Nhiều quà'} (${fmt(d.rewards.length)} dòng)</summary><div style="color:var(--mut);font-size:12px;max-width:420px">${esc(d.rewards.map(rwText).join(', '))}</div></details>` : esc((d.rewards || []).map(rwText).join(', '))}</td><td>${fmt(d.used || 0)}${d.max ? ' / ' + fmt(d.max) : ' / ∞'}</td>
         <td>${d.exp ? esc(new Date(d.exp).toLocaleString('vi-VN')) : '—'}</td><td>${st}</td>
-        <td><div class="row"><button class="sm fix" data-a="copy" data-id="${esc(id)}">Copy</button><button class="sm fix" data-a="toggle" data-id="${esc(id)}">${d.enabled ? 'Tắt' : 'Bật'}</button><button class="sm dng fix" data-a="del" data-id="${esc(id)}">Xoá</button></div></td></tr>`;
+        <td><div class="row"><button class="sm fix" data-a="copy" data-id="${esc(id)}">Copy</button><button class="sm fix" data-a="toggle" data-id="${esc(id)}">${d.enabled ? 'Tắt' : 'Bật'}</button><button class="sm fix" data-a="sold" data-id="${esc(id)}">${d.sold?"Chưa bán":"Đã bán"}</button><button class="sm fix" data-a="history" data-id="${esc(id)}">Lịch sử</button></div></td></tr>`;
     }).join('');
   } catch (e) { $('gc-tb').innerHTML = `<tr><td colspan="6" style="color:var(--bad)">Không tải được: ${esc(e.code || e.message)}</td></tr>`; }
 }
@@ -1390,13 +1405,10 @@ $('gc-tb').addEventListener('click', async ev => {
   const id = b.dataset.id, d = gcCache[id]; if (!d) return;
   try {
     if (b.dataset.a === 'copy') { await navigator.clipboard.writeText(id); b.textContent = '✔'; setTimeout(() => b.textContent = 'Copy', 1000); }
-    else if (b.dataset.a === 'toggle') { await db.collection('gift_codes').doc(id).update({ enabled: !d.enabled }); gcLoad(); }
-    else if (b.dataset.a === 'del') {
-      if (!confirm('Xoá mã ' + id + '? Lịch sử người đã nhập mã này cũng bị xoá (mã tạo lại cùng tên sẽ dùng được lại).')) return;
-      const ref = db.collection('gift_codes').doc(id), used = await ref.collection('redeemed').get();
-      for (let i = 0; i < used.docs.length; i += 400) { const w = db.batch(); used.docs.slice(i, i + 400).forEach(x => w.delete(x.ref)); await w.commit(); }
-      await ref.delete(); gcLoad();
-    }
+    else if (b.dataset.a === 'toggle') { await mh9GiftChange(id,'enabled'); gcLoad(); }
+    else if(b.dataset.a==='sold'){await mh9GiftChange(id,'sold');gcLoad();}
+    else if(b.dataset.a==='history'){const s=await db.collection('gift_codes').doc(id).collection('redeemed').get(); alert(s.docs.map(x=>x.id+' — '+(x.data().t?.toDate?.()?.toLocaleString('vi-VN')||'')).join('\n')||'Chưa có lượt đổi');}
+
   } catch (e) { alert('Lỗi: ' + (e.code || e.message)); }
 });
 
@@ -1519,11 +1531,12 @@ async function pvpWipe(uids, opt) {
 async function plBackup(uid, data) {
   await db.collection('save_history').doc(uid).collection('snaps').doc('pre-' + Date.now()).set({ t: Date.now(), data: data, tag: 'trước khi admin chỉnh', ep: (ctl[uid] || {}).epoch || 0, pw: 0 });
 }
-async function plWrite(uid, data, patchCtl) {
+async function plWrite(uid, data, patchCtl, auditAction = "account.edit") {
   const cur0 = (await db.collection('account_ctl').doc(uid).get()).data() || {};
   const ep = (cur0.epoch || 0) + 1, b = db.batch();
   b.set(db.collection('account_ctl').doc(uid), Object.assign({}, cur0, patchCtl || {}, { epoch: ep }), { merge: true });
   b.set(db.collection('saves').doc(uid), { t: Date.now(), data: data, ep: ep });
+  mh9Audit(b,auditAction,uid);
   await b.commit();
   ctl[uid] = Object.assign({}, cur0, patchCtl || {}, { epoch: ep });
   const p = players.find(x => x.uid === uid); if (p) { p.data = data; p.t = Date.now(); }
@@ -1542,7 +1555,7 @@ async function plSetLock(lock) {
   if (!cur) return;
   const reason = ($('pl-d-reason').value || '').trim();
   try {
-    await db.collection('account_ctl').doc(cur).set({ locked: lock, reason: lock ? reason : '' }, { merge: true });
+    const lockBatch=db.batch(); lockBatch.set(db.collection('account_ctl').doc(cur), { locked: lock, reason: lock ? reason : '' }, { merge: true }); mh9Audit(lockBatch,lock?'account.lock':'account.unlock',cur); await lockBatch.commit();
     ctl[cur] = Object.assign({}, ctl[cur], { locked: lock, reason: lock ? reason : '' });
     try { if (lock) await pvpWipe([cur], { bottom: true, locked: true }); else if (pvpIds.has(cur)) await db.collection('pvp_players').doc(cur).set({ locked: false }, { merge: true }); } catch (e) {}   // Tỷ Võ: khóa -> gỡ khỏi bảng + xuống cuối
     say('pl-d-msg', lock ? '🔒 Đã khóa. Người chơi bị đăng xuất trong ≤1 phút và không đăng nhập lại được.' : '🔓 Đã mở khóa.'); plState(); plRender();
@@ -1552,7 +1565,7 @@ async function plResetOne() {
   if (!cur || !confirm('RESET tài khoản này về mới tinh? (Vẫn khôi phục được từ mốc giờ trong 72 giờ)')) return;
   try {
     const old = (players.find(x => x.uid === cur) || {}).data || {};
-    await plBackup(cur, old); const rd = plResetData(); await plWrite(cur, rd);
+    await plBackup(cur, old); const rd = plResetData(); await plWrite(cur, rd, null, "account.reset");
     let pv = 0; try { pv = await pvpWipe([cur], { bottom: true }); } catch (e) {}   // Tỷ Võ: xoá đội hình + cấp cũ, đẩy xuống cuối bảng ngay
     say('pl-d-msg', '✔ Đã reset.' + (pv ? ' Đã xoá số liệu Tỷ Võ, acc xuống cuối bảng.' : '')); curData = Object.assign({}, rd); plEdit(); plRender(); plState();
   } catch (e) { say('pl-d-msg', 'Lỗi: ' + (e.code || e.message), false); }
@@ -1572,7 +1585,7 @@ async function plResetAll() {
         b.set(db.collection('saves').doc(p.uid), { t: now, data: rd, ep: ep });
         ctl[p.uid] = Object.assign({}, ctl[p.uid], { epoch: ep }); p.data = Object.assign({}, rd); p.t = now;
       });
-      await b.commit(); done = Math.min(players.length, i + 150); say('pl-ra-msg', 'Đã reset ' + done + '/' + players.length + '…');
+      mh9Audit(b,'account.resetBatch','offset:'+i+' count:'+Math.min(150,players.length-i)); await b.commit(); done = Math.min(players.length, i + 150); say('pl-ra-msg', 'Đã reset ' + done + '/' + players.length + '…');
     }
     let pv = 0; try { pv = await pvpWipe(players.map(p => p.uid)); } catch (e) {}   // Tỷ Võ: xoá đội hình + cấp cũ của mọi acc
     say('pl-ra-msg', '✔ Đã reset ' + players.length + ' tài khoản' + (pv ? ' (và xoá số liệu Tỷ Võ của ' + pv + ' acc)' : '') + '.'); plRender(); if (cur) { curData = Object.assign({}, rd); plEdit(); }
@@ -1587,7 +1600,7 @@ async function plResetGuildOne() {
     const old = (players.find(x => x.uid === cur) || {}).data || {};
     await plBackup(cur, old);
     const nd = Object.assign({}, old, { guild_state: GUILD_BLANK() });
-    await plWrite(cur, nd); curData = Object.assign({}, nd); plEdit(); plRender(); plState();
+    await plWrite(cur, nd, null, "account.guildReset"); curData = Object.assign({}, nd); plEdit(); plRender(); plState();
     say('pl-d-msg', '✔ Đã reset Bang. Máy người chơi sẽ tải lại dữ liệu mới.');
   } catch (e) { say('pl-d-msg', 'Lỗi: ' + (e.code || e.message), false); }
 }
@@ -1606,7 +1619,7 @@ async function plResetGuildAll() {
         b.set(db.collection('saves').doc(p.uid), { t: now, data: nd, ep: ep });
         ctl[p.uid] = Object.assign({}, ctl[p.uid], { epoch: ep }); p.data = nd; p.t = now;
       });
-      await b.commit(); done = Math.min(players.length, i + 150); say('pl-rg-msg', 'Đã reset bang ' + done + '/' + players.length + '…');
+      mh9Audit(b,'account.guildResetBatch','offset:'+i+' count:'+Math.min(150,players.length-i)); await b.commit(); done = Math.min(players.length, i + 150); say('pl-rg-msg', 'Đã reset bang ' + done + '/' + players.length + '…');
     }
     say('pl-rg-msg', '✔ Đã reset bang của ' + players.length + ' tài khoản.'); plRender(); if (cur) { const p = players.find(x => x.uid === cur); if (p) { curData = Object.assign({}, p.data); plEdit(); } }
   } catch (e) { say('pl-rg-msg', 'Lỗi giữa chừng: ' + (e.code || e.message), false); }
@@ -1634,12 +1647,87 @@ async function plRestore(i) {
   say('pl-sn-msg', 'Đang khôi phục…');
   try {
     const old = (players.find(x => x.uid === cur) || {}).data || {};
-    await plBackup(cur, old); await plWrite(cur, s.data || {});
+    await plBackup(cur, old); await plWrite(cur, s.data || {}, null, "account.restore");
     try { await pvpWipe([cur]); } catch (e) {}   // Tỷ Võ: bỏ số liệu cũ, máy người chơi sẽ đăng lại đội hình đúng
     curData = Object.assign({}, s.data || {}); plEdit(); plRender(); plState();
     say('pl-sn-msg', '✔ Đã khôi phục về ' + snapLabel(s.id) + '. Máy người chơi sẽ tải lại dữ liệu này.'); plLoadSnaps();
   } catch (e) { say('pl-sn-msg', 'Lỗi: ' + (e.code || e.message), false); }
 }
+</script>
+<details style="position:fixed;bottom:60px;right:12px;max-width:min(94vw,420px);max-height:80vh;overflow:auto;z-index:999;background:#182231;color:#fff;padding:12px;border:1px solid #ad945d;border-radius:8px"><summary>Quản lý sự kiện TEST</summary>
+<p>Chỉ admin. Kết quả nhập thủ công; chưa có engine xác minh.</p>
+<label>Loại <select id="ev-kind"><option value="boss">Boss thế giới</option><option value="pk">Hoa Sơn Luận Kiếm</option></select></label><br>
+<label>Mã ngày <input type="date" id="ev-id"></label><br>
+<label>Mở <input type="datetime-local" id="ev-open"></label><br><label>Đóng đăng ký <input type="datetime-local" id="ev-close"></label><br>
+<label>HP Boss <input type="number" id="ev-hp" min="1" max="100000000000000" value="1000000000"></label><br><button onclick="evDo('create')">Tạo lịch</button> <button onclick="evRead()">Xem dữ liệu</button> <button onclick="evDo('startPK')">Xếp cặp PK</button><br>
+<label>UID <input id="ev-uid"></label><br><label>Lượt Boss <input type="number" min="1" max="5" id="ev-attempt"></label><br><label>Sát thương <input type="number" min="0" id="ev-damage"></label><br>
+<button onclick="evDo('reportBoss')">Xác nhận sát thương</button><br><label>Mã trận PK <input id="ev-match" placeholder="1_0"></label><br><button onclick="evDo('reportPK')">Xác nhận UID thắng</button><br>
+<button onclick="evDo('finalize')">Chốt xếp hạng</button> <button onclick="evDo('award')">Gửi thưởng TEST theo UID</button><pre id="ev-output" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:250px;overflow:auto"></pre></details>
+<script>
+const evVal=id=>document.getElementById('ev-'+id).value;const evOut=x=>document.getElementById('ev-output').textContent=typeof x==='string'?x:JSON.stringify(x,null,2);
+async function evDo(action){if(action==='award'&&!confirm('Gửi thưởng thử nghiệm vào hộp thư UID đã nhập?'))return;try{const d={action,kind:evVal('kind'),id:evVal('id'),uid:evVal('uid'),match:evVal('match'),attempt:Number(evVal('attempt')),damage:Number(evVal('damage'))};if(action==='create'){d.hp=Number(evVal('hp'));d.open=Date.parse(evVal('open'));d.close=Date.parse(evVal('close'));if(!Number.isFinite(d.open)||!Number.isFinite(d.close))throw Error('Nhập ngày giờ');}if(action==='award')d.confirm='TEST_AWARD';const r=await fbApp.functions('us-central1').httpsCallable('eventAdmin')(d);evOut(r.data);}catch(e){evOut(e.message);}}
+async function evRead(){try{const r=db.collection('mh_events').doc(evVal('kind')+'_'+evVal('id'));const [s,q,rosters]=await Promise.all([r.get(),r.collection('entries').get(),r.collection('rosters').get()]);evOut({event:s.data(),entries:q.docs.map(x=>x.data()),rosters:rosters.docs.map(x=>({uid:x.id,...x.data()}))});}catch(e){evOut(e.message);}}
+</script>
+<dialog id="mh9-dialog" style="width:min(680px,94vw);max-height:85vh;overflow:auto;background:#182231;color:#fff;border:1px solid #ad945d;border-radius:12px;padding:20px"><button onclick="this.closest('dialog').close()" style="float:right">Đóng</button><h2>Vận hành server TEST</h2><label><input type="checkbox" id="mh9-maint"> Bảo trì</label><br><label>Thông báo <input id="mh9-msg" maxlength="200" value="Máy chủ đang bảo trì"></label><button onclick="mh9Save()">Lưu trạng thái</button><p>Chặn giao diện chơi và các API đổi mã, nhận thư, đăng ký sự kiện. Không chặn lưu game đang dở.</p><h3>Thống kê Gift Code</h3><button onclick="mh9Stats()">Tải thống kê</button><pre id="mh9-stats" style="white-space:pre-wrap"></pre><h3>Nhật ký quản trị (100 mục gần nhất)</h3><button onclick="mh9Logs()">Tải nhật ký</button><pre id="mh9-logs" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p id="mh9-status"></p></dialog>
+<script>
+function mh9Audit(batch,action,target){batch.set(db.collection('admin_audit').doc(),{uid:auth.currentUser.uid,action,target,t:firebase.firestore.FieldValue.serverTimestamp()});}
+async function mh9GiftChange(id,key){const r=db.collection('gift_codes').doc(id);await db.runTransaction(async tx=>{const s=await tx.get(r);if(!s.exists)throw Error('Mã không tồn tại');const value=!s.data()[key];tx.update(r,{[key]:value,...(key==='sold'?{soldAt:value?firebase.firestore.FieldValue.serverTimestamp():null}:{})});mh9Audit(tx,'gift.'+key+'.'+value,id);});}
+async function mh9Open(){const d=$('mh9-dialog');d.showModal();try{const s=await db.collection('game_config').doc('operations').get({source:'server'}),v=s.data()||{};$('mh9-maint').checked=v.maintenance===true;$('mh9-msg').value=v.message||'Máy chủ đang bảo trì';$('mh9-status').textContent='Đã tải trạng thái';}catch(e){$('mh9-status').textContent=e.message;}}
+async function mh9Save(){if(!confirm('Áp dụng trạng thái bảo trì?'))return;try{const b=db.batch(),v=$('mh9-maint').checked;b.set(db.collection('game_config').doc('operations'),{maintenance:v,message:$('mh9-msg').value.trim(),t:firebase.firestore.FieldValue.serverTimestamp(),by:auth.currentUser.uid});mh9Audit(b,'maintenance.'+v,'operations');await b.commit();$('mh9-status').textContent='Đã lưu';}catch(e){$('mh9-status').textContent=e.message;}}
+async function mh9Stats(){const el=$('mh9-stats');el.textContent='Đang tải…';try{const q=await db.collection('gift_codes').get({source:'server'});let total=0,sold=0,used=0,revenue=0,available=0;for(const s of q.docs){const d=s.data();if(!['sale','bound'].includes(d.kind))continue;total++;if(d.sold===true){sold++;if(Number.isSafeInteger(d.price)&&d.price>=0)revenue+=d.price;}if(d.used>0)used++;if(!d.sold&&d.enabled===true&&d.used===0&&(!d.exp||d.exp>Date.now()))available++;}el.textContent=`Mã bán/cá nhân: ${total}\nĐã đánh dấu bán: ${sold}\nĐã sử dụng: ${used}\nCòn có thể bán: ${available}\nGiá trị mã đã đánh dấu bán: ${revenue.toLocaleString('vi-VN')} đ\nKhông phải doanh thu thanh toán đã xác minh.`;}catch(e){el.textContent=e.message;}}
+async function mh9Logs(){const el=$('mh9-logs');try{const q=await db.collection('admin_audit').orderBy('t','desc').limit(100).get({source:'server'});el.textContent=q.docs.map(s=>{const d=s.data();return `${d.t?.toDate()?.toLocaleString('vi-VN')||''} | ${d.uid} | ${d.action} | ${d.target}`}).join('\n')||'Chưa có nhật ký';}catch(e){el.textContent=e.message;}}
+</script>
+<details style="position:fixed;bottom:100px;left:12px;max-width:min(94vw,440px);max-height:75vh;overflow:auto;z-index:998;background:#182231;color:#fff;padding:12px;border:1px solid #ad945d;border-radius:8px"><summary>Đợt 15 · Server tự xử lý TEST</summary>
+<p>Basic-v1: đánh thường, chưa có Ulti/Công Pháp/linh thú. Nhập chỉ số do admin kiểm chứng, không tự duyệt đội hình client.</p>
+<label>UID <input id="m15-uid"></label><br><label>Tên <input id="m15-name" maxlength="40"></label><label>Cấp <input id="m15-level" type="number" min="1" max="1000" value="1"></label><br>
+<label>Đội hình JSON (1–10 tướng)</label><br><textarea id="m15-team" rows="6" style="width:95%" placeholder='[{"name":"Tướng A","hp":6000,"atk":800,"spd":120,"acc":300,"def":300}]'></textarea><br><button onclick="m15Admin('profile')">Xác nhận đội hình server</button><hr><b>Đợt 16 · Ví Bang Hội TEST (cấp một lần/UID ở trên)</b><br><label>Vàng <input id="m16-gold" type="number" min="0" max="1000000000" value="1000"></label><br><label>Bạc <input id="m16-silver" type="number" min="0" max="1000000000" value="1000000"></label><br><label>Gạo <input id="m16-rice" type="number" min="0" max="1000000000" value="1000000"></label><br><button onclick="m16Grant()">Cấp ví TEST</button>
+<hr><b>Đợt 17 · Chuyển thành viên bang cũ TEST</b><p>Chỉ danh sách UID đã kiểm chứng; không nhập cấp, EXP, tiền, vật phẩm cũ.</p><label>Tên bang <input id="m17-name" maxlength="16"></label><br><label>UID Bang Chủ <input id="m17-leader"></label><br><textarea id="m17-members" rows="4" style="width:95%" placeholder="UID mỗi dòng, gồm Bang Chủ"></textarea><br><button onclick="m17Import()">Tạo bang từ danh sách xác nhận</button><hr><label>Loại <select id="m15-kind"><option value="boss">Boss thế giới</option><option value="pk">Hoa Sơn</option></select></label><br><label>Mã ngày <input type="date" id="m15-id"></label><br><label>Mở (giờ VN) <input type="datetime-local" id="m15-open"></label><br><label>Đóng (giờ VN) <input type="datetime-local" id="m15-close"></label><br><label>Chỉ số Boss JSON</label><br><textarea id="m15-boss" rows="4" style="width:95%">{"name":"Boss thế giới","hp":1000000000,"atk":1000,"spd":80,"acc":300,"def":200}</textarea><br>
+<label>Engine sự kiện <select id="m15-engine"><option value="basic-v1">Basic-v1 (cũ)</option><option value="ulti-v2-test">Ulti V2 TEST (kho server)</option></select></label><br><small>Boss V2 cần id tướng hợp lệ trong JSON (vd. 73649); yêu cầu kho mới có đội hình. V2 phát quà vào kho mới.</small><br><label><input type="checkbox" id="m15-newmail"> Gửi thưởng vào hộp thư kho mới (Basic hoặc mùa)</label><br><label><input type="checkbox" id="m15-award"> Cho phép gửi thưởng TEST tự động</label><br><button onclick="m15Admin('create')">Tạo lịch server</button><hr><label>Mùa (YYYY-MM) <input type="month" id="m15-month"></label><br><button onclick="m15Admin('season')">Tạo mùa server</button><p>Mùa: 101 − hạng điểm, ít nhất 1 điểm mỗi sự kiện; chốt cuối tháng theo giờ VN. Thưởng theo cấu hình TEST hiện tại.</p><pre id="m15-out" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+<script>
+let m15AdminBusy=false;async function m15Admin(action){if(m15AdminBusy)return;const v=k=>document.getElementById('m15-'+k).value,out=document.getElementById('m15-out');m15AdminBusy=true;try{const d={action,autoAward:document.getElementById('m15-award').checked,engine:v('engine'),rewardTo:document.getElementById('m15-newmail').checked?'economy':'legacy'};if(action==='profile'){d.uid=v('uid');d.name=v('name');d.level=Number(v('level'));d.team=JSON.parse(v('team'));}else if(action==='create'){d.kind=v('kind');d.id=v('id');d.open=Date.parse(v('open')+'+07:00');d.close=Date.parse(v('close')+'+07:00');if(d.kind==='boss')d.boss=JSON.parse(v('boss'));if(!Number.isFinite(d.open)||!Number.isFinite(d.close))throw Error('Ngày giờ không hợp lệ');}else d.month=v('month');if(d.autoAward&&action!=='profile'&&!confirm('Bật gửi thưởng TEST vào hộp thư khi chốt?'))return;const r=await fbApp.functions('us-central1').httpsCallable('serverEventAdmin')(d);out.textContent=JSON.stringify(r.data,null,2);}catch(e){out.textContent=e.message;}finally{m15AdminBusy=false;}}
+</script>
+<script>
+async function m16Grant(){if(m15AdminBusy)return;const uid=document.getElementById('m15-uid').value.trim();if(!uid||!confirm('Cấp ví TEST một lần cho '+uid+'?'))return;m15AdminBusy=true;const out=document.getElementById('m15-out');try{const d={action:'grantWallet',uid};for(const k of ['gold','silver','rice'])d[k]=Number(document.getElementById('m16-'+k).value);const r=await fbApp.functions('us-central1').httpsCallable('serverGuild')(d);out.textContent=JSON.stringify(r.data);}catch(e){out.textContent=e.message;}finally{m15AdminBusy=false;}}
+async function m17Import(){if(m15AdminBusy)return;const out=document.getElementById('m15-out'),v=k=>document.getElementById('m17-'+k).value.trim();const members=v('members').split(/\s+/).filter(Boolean);if(!confirm('Chuyển '+members.length+' thành viên vào bang TEST mới? Không chuyển tài sản.'))return;m15AdminBusy=true;try{const r=await fbApp.functions('us-central1').httpsCallable('serverGuild')({action:'importGuild',name:v('name'),leader:v('leader'),members});out.textContent=JSON.stringify(r.data);}catch(e){out.textContent=e.message;}finally{m15AdminBusy=false;}}
+</script>
+<details style="position:fixed;bottom:55px;left:12px;max-width:min(94vw,470px);max-height:75vh;overflow:auto;z-index:999;background:#182231;color:white;padding:12px;border:1px solid #ad945d;border-radius:8px"><summary>Đợt 19 · Ulti V2 / Công Pháp / Bảo vật TEST</summary>
+<p>47 tướng đang hoạt động. Tra ID trong functions/combat-v2-catalog.json. Đội 1–5, chỉ số đã xác nhận, skillLv 1–10, quality 0–6, tier 0–4. Không phát thưởng.</p><p>Gear tùy chọn: chỉ nhập chỉ số trước cộng bảo vật/linh thú; gear.base là chỉ số cơ bản đã xác minh để tính %. Ví dụ thêm vào tướng: <code>"gear":{"base":{"hp":50000,"atk":1000},"treasures":[{"id":6,"lv":0,"star":0}],"pet":{"id":1,"lv":0,"star":0}}</code>. Chỉ Admin mới cấp hồ sơ này.</p>
+<label>UID để cấp hồ sơ (một lần)</label><br><input id="m18-uid"><br>
+<label>Đội A JSON</label><br><textarea id="m18-a" rows="5" style="width:95%">[{"id":73649,"hp":50000,"atk":1000,"spd":120,"acc":1000,"def":300,"skillLv":1,"quality":0,"tier":0}]</textarea><br>
+<label>Đội B JSON</label><br><textarea id="m18-b" rows="5" style="width:95%">[{"id":91763,"hp":50000,"atk":800,"spd":110,"acc":1000,"def":300,"tier":0}]</textarea><br>
+<label>Kho sách TEST [Hoàng,Huyền,Địa,Thiên]</label><br><input id="m18-books" value="[100,200,400,800]" style="width:95%"><br>
+<label>Thứ tự <select id="m18-order"><option value="speed">Tốc</option><option value="team-first">Đội A trước (Luận Kiếm)</option></select></label><br>
+<button onclick="m18Admin('approve')">Cấp đội A + sách TEST</button> <button onclick="m18Admin('previewAdmin')">Mô phỏng A vs B</button><pre id="m18-out" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:250px;overflow:auto"></pre></details>
+<script>
+let m18AdminBusy=false;async function m18Admin(action){if(m18AdminBusy)return;const v=k=>document.getElementById('m18-'+k).value,out=document.getElementById('m18-out');m18AdminBusy=true;try{const a=JSON.parse(v('a'));const data=action==='approve'?{action,uid:v('uid').trim(),team:a,books:JSON.parse(v('books'))}:{action,a,b:JSON.parse(v('b')),rounds:6,orderMode:v('order')};if(action==='approve'&&!confirm('Cấp hồ sơ V2 và sách TEST một lần?'))return;const r=await fbApp.functions('us-central1').httpsCallable('serverCombatV2')(data);out.textContent=JSON.stringify(r.data,null,2);}catch(e){out.textContent=e.message;}finally{m18AdminBusy=false;}}
+</script>
+<details style="position:fixed;bottom:10px;left:12px;max-width:min(94vw,470px);max-height:75vh;overflow:auto;z-index:1000;background:#182231;color:white;padding:12px;border:1px solid #ad945d;border-radius:8px"><summary>Đợt 21 · Kho & Phát triển tướng TEST</summary><p>Chỉ cấp cộng thêm vào kho TEST, không nhập save thật. Tải phiên bản trước khi cấp. Mọi cấp tài nguyên đều có audit.</p><label>UID tester <input id="m20-uid"></label><br><button onclick="m20Admin('adminView')">Tải kho</button><br><label>Gói cấp JSON</label><br><textarea id="m20-grant" rows="7" style="width:95%">{"accountLevel":60,"equipment":[{"kind":"sword","n":1},{"kind":"hat","n":1}],"wallet":{"gold":1000,"silver":1000000,"rice":1000000,"hammer":100,"fireStone":1000,"cardBasic":5,"cardAdvanced":5,"Đào Tiên":1000,"Bí Kíp":100,"Tiên Đan":1000,"Bảo Đan":20,"Đá Xanh Lá":1000,"Công Pháp Hoàng Giai":100},"shards":[{"kind":"treasure","id":6,"n":50},{"kind":"pet","id":1,"n":50}],"heroes":[73649]}</textarea><br><button onclick="m20Admin('grant')">Cấp gói TEST</button> <button onclick="m20Admin('retry')">Gửi lại yêu cầu đang chờ</button><pre id="m20-out" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre>
+<details style="border-top:1px solid #b5a16b;padding-top:8px"><summary>Đợt 22 · Gift Code / Hộp thư kho TEST</summary>
+<p>Mã mới chỉ dùng trong kho server. Không dùng chung mã hoặc thư của save cũ. Tự lưu mã trước khi gửi khách.</p>
+<label>Mã <input id="m22-code" maxlength="32" autocomplete="off" style="width:90%"></label><br><button onclick="m22Generate()">Tạo mã ngẫu nhiên</button><br>
+<label>Loại <select id="m22-kind"><option value="sale">Mã bán một lần</option><option value="event">Mã sự kiện</option></select></label><br>
+<label>Lượt dùng <input id="m22-max" type="number" min="1" max="10000" value="1"></label><br>
+<label>Hạn (ngày) <input id="m22-days" type="number" min="1" max="90" value="30"></label><br>
+<label>UID (để trống nếu mã không khóa UID, bắt buộc khi gửi thư) <input id="m22-uid" style="width:95%"></label><br>
+<label>Gói thưởng JSON</label><textarea id="m22-gifts" rows="5" style="width:95%">{"wallet":{"gold":1000,"silver":10000},"shards":[{"kind":"hero","id":73649,"n":10}],"items":[{"kind":"treasure","id":6,"n":1}]}</textarea><br>
+<button onclick="m22Admin('create')">Lưu mã TEST</button> <button onclick="m22Admin('status')">Kiểm tra mã</button> <button onclick="m22Admin('revoke')">Khóa mã</button><br>
+<label>Tiêu đề thư <input id="m22-title" value="Quà TEST"></label><br><label>Nội dung <textarea id="m22-body" rows="2" style="width:95%">Quà thử nghiệm từ Admin.</textarea></label><br>
+<button onclick="m22Admin('send')">Gửi thư</button> <button onclick="m22Admin('retry')">Gửi lại yêu cầu chưa rõ kết quả</button><pre id="m22-out" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></details></details>
+<script>
+let m20Busy=false,m20State=null,m20Pending=null;async function m20Admin(action){if(m20Busy)return;const uid=document.getElementById('m20-uid').value.trim(),out=document.getElementById('m20-out');m20Busy=true;try{if(action==='adminView'){const r=await fbApp.functions('us-central1').httpsCallable('serverEconomy')({action,uid});m20State={uid,rev:r.data.profile?.rev??0};out.textContent=JSON.stringify(r.data,null,2);return;}if(action==='grant'){if(m20Pending)throw Error('Còn yêu cầu chưa rõ kết quả; gửi lại trước');if(!m20State||m20State.uid!==uid)throw Error('Tải kho đúng UID trước');const x=JSON.parse(document.getElementById('m20-grant').value);if(!confirm('Cấp thêm tài nguyên TEST cho '+uid+'?'))return;m20Pending={action:'grant',uid,wallet:x.wallet||{},shards:x.shards||[],heroes:x.heroes||[],...(x.accountLevel===undefined?{}:{accountLevel:x.accountLevel}),...(x.equipment===undefined?{}:{equipment:x.equipment}),expectedRev:m20State.rev,requestId:Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')};}if(!m20Pending||m20Pending.uid!==uid)throw Error('Không có yêu cầu đang chờ cho UID này');const r=await fbApp.functions('us-central1').httpsCallable('serverEconomy')(m20Pending);m20Pending=null;m20State=null;out.textContent=JSON.stringify(r.data,null,2)+'\nTải lại kho trước khi cấp thêm.';}catch(e){if(/(failed-precondition|invalid-argument|permission-denied|unauthenticated)$/.test(e.code||'')){m20Pending=null;m20State=null;}out.textContent=e.message;}finally{m20Busy=false;}}
+</script>
+<script>
+let m22Busy=false,m22Pending=null;
+function m22Generate(){if(m22Busy||m22Pending)return;document.getElementById('m22-code').value=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();}
+async function m22Admin(action){if(m22Busy)return;const v=k=>document.getElementById('m22-'+k).value,out=document.getElementById('m22-out');m22Busy=true;try{let d;if(action==='retry'){if(!m22Pending)throw Error('Không có yêu cầu đang chờ');d=m22Pending;}else{if(m22Pending)throw Error('Gửi lại yêu cầu đang chờ trước');if(action==='create'){d={action,code:v('code'),kind:v('kind'),max:Number(v('max')),days:Number(v('days')),targetUid:v('uid').trim(),gifts:JSON.parse(v('gifts'))};if(!confirm('Lưu mã TEST?'))return;}else if(action==='send'){d={action,uid:v('uid').trim(),days:Number(v('days')),title:v('title'),body:v('body'),gifts:JSON.parse(v('gifts')),requestId:Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')};if(!confirm('Gửi thư TEST đến '+d.uid+'?'))return;}else{d={action,code:v('code')};if(action==='revoke'&&!confirm('Khóa mã chưa dùng? Thư đã đổi vẫn nhận được.'))return;}if(['send','create'].includes(action))m22Pending=d;}
+const r=await fbApp.functions('us-central1').httpsCallable('serverMail')(d);m22Pending=null;out.textContent=JSON.stringify(r.data,null,2)+(d.action==='create'?'\nMã: '+d.code+'\nLưu mã này ở nơi an toàn.':'');}catch(e){if(/(failed-precondition|invalid-argument|permission-denied|unauthenticated)$/.test(e.code||''))m22Pending=null;out.textContent=e.message+(m22Pending?'\nGửi lại yêu cầu đang chờ để tránh gửi trùng.':'');}finally{m22Busy=false;}}
+</script>
+<details style="position:fixed;bottom:150px;left:12px;max-width:min(94vw,430px);max-height:65vh;overflow:auto;z-index:998;background:#182231;color:#fff;padding:12px;border:1px solid #ad945d;border-radius:8px"><summary>Đợt 23 · Nhập tài sản đã đối chiếu TEST</summary><p>Chỉ dùng cho UID chưa có kho mới. Không nhập trực tiếp save client. Nhập gói quà đã đối chiếu như Gift Code đợt 22. Dữ liệu cũ không bị xóa.</p><label>UID <input id="m23-uid"></label><br><label>Mã hồ sơ đối chiếu (ít nhất 8 ký tự) <input id="m23-source"></label><br><label>Cấp tài khoản <input id="m23-level" type="number" min="1" max="1000" value="1"></label><br><textarea id="m23-gifts" rows="5" style="width:95%" placeholder='{"wallet":{"silver":1000},"heroes":[73649]}'></textarea><br><button id="m23-btn" onclick="m23Import()">Nhập vào kho TEST mới</button><pre id="m23-out" style="white-space:pre-wrap"></pre></details><script>
+async function m23Import(){const v=k=>document.getElementById('m23-'+k).value.trim(),out=document.getElementById('m23-out'),btn=document.getElementById('m23-btn');if(btn.disabled||!confirm('Đã đối chiếu tài sản với nguồn đáng tin cậy? Chỉ tạo kho TEST mới; không gộp kho cũ.'))return;btn.disabled=true;try{const d={action:'importReviewed',uid:v('uid'),sourceRef:v('source'),accountLevel:Number(v('level')),gifts:JSON.parse(v('gifts')),confirm:'IMPORT_VERIFIED_TEST'};const r=await fbApp.functions('us-central1').httpsCallable('serverTransfer')(d);out.textContent=JSON.stringify(r.data,null,2);}catch(e){out.textContent=e.message;}finally{btn.disabled=false;}}
+</script><details style="position:fixed;bottom:185px;left:12px;max-width:min(94vw,430px);max-height:65vh;overflow:auto;z-index:999;background:#182231;color:#fff;padding:12px;border:1px solid #ad945d;border-radius:8px"><summary>Đợt 24 · Nhập snapshot đã đối chiếu TEST</summary><p>Chỉ dùng UID TEST chưa có kho. Không dán save client chưa kiểm chứng. Nhập dữ liệu chuẩn hóa theo HUONG-DAN-DOT24.txt.</p><input id="m24-uid" placeholder="UID tester"><input id="m24-source" placeholder="Mã hồ sơ kiểm chứng"><textarea id="m24-snapshot" rows="8" style="width:100%" placeholder='{"accountLevel":1,"owned":[73649],"wallet":{"gold":100}}'></textarea><button onclick="m24Snapshot(false)">Xem trước</button><button onclick="m24Snapshot(true)">Xác nhận nhập TEST</button><pre id="m24-result" style="white-space:pre-wrap"></pre></details>
+<script>
+let m24Preview=null,m24Busy=false;
+async function m24Snapshot(commit){if(m24Busy)return;const out=document.getElementById('m24-result');m24Busy=true;try{const uid=document.getElementById('m24-uid').value.trim(),sourceRef=document.getElementById('m24-source').value.trim(),snapshot=JSON.parse(document.getElementById('m24-snapshot').value),local=JSON.stringify([uid,sourceRef,snapshot]);const d={action:commit?'importSnapshot':'previewSnapshot',uid,sourceRef,snapshot};if(commit){if(!m24Preview||m24Preview.local!==local)throw Error('Cần xem trước đúng snapshot trước khi nhập');if(!confirm('Xác nhận dữ liệu đã được đối chiếu? Nhập một lần vào kho TEST chưa tồn tại.'))return;d.fingerprint=m24Preview.fingerprint;d.confirm='IMPORT_FULL_VERIFIED_TEST';}const r=await fbApp.functions('us-central1').httpsCallable('serverTransfer')(d);if(!commit)m24Preview={local,fingerprint:r.data.fingerprint};out.textContent=JSON.stringify(r.data,null,2);}catch(e){out.textContent=e.message;}finally{m24Busy=false;}}
 </script>
 </body>
 </html>

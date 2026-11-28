@@ -1,0 +1,24 @@
+MỘNG HUYỄN GIANG HỒ — ĐỢT 12 TEST, BẢN VÁ TĂNG DẦN
+Nền: cap-nhat-game-dot11-hot-update-test.zip. Không phải bản game đầy đủ.
+
+CHỈ FILE MỚI / THAY ĐỔI:
+- game.js, index.html (cache bust): lưu qua callable, xác thực phiên khi đồng bộ, kiểm tra phiên bản bản lưu, giữ bản sao xung đột; nút xuất bản khôi phục trong mục tài khoản.
+- firestore.rules: đóng ghi trực tiếp saves với người chơi; admin vẫn có quyền cũ.
+- functions/index.js: export callable mới.
+- functions/save-progress.js, save-core.js: kiểm tra danh sách 61 khóa dữ liệu, kiểu chuỗi, giới hạn JSON 750 KB, phiên, tester, epoch và phiên bản cũ. Thời gian bản lưu do server cấp.
+- functions/combat-core.js: lõi công thức trúng/né, Công, Bạo, Phá giáp, chia Công theo số hit. Chưa nối vào hoạt động xếp hạng.
+- functions/*.test.js mới: kiểm thử đơn vị.
+
+TRIỂN KHAI TEST (không dùng với người chơi thật):
+1. Sao lưu game, Rules và dữ liệu tài khoản; dùng dự án thử nghiệm. Dùng đúng bản đợt 11 và giữ toàn bộ file không có trong ZIP này, gồm functions/events.js, rewards.js, package.json, firebase.json, chỉ mục và tài nguyên BIN. Các callable đợt trước phải được triển khai rồi.
+2. Chép các file trong ZIP vào đúng đường dẫn tương đối, giữ thư mục functions. Không thay toàn bộ thư mục functions bằng thư mục vá. game.js/index.html phải ở thư mục web game thực tế; cấu hình Firebase phải khớp dự án TEST đang dùng. Đăng ký testers/{UID} theo hướng dẫn trước.
+3. Từ thư mục có firebase.json, chạy npm install trong functions nếu chưa có dependencies. Kiểm tra node --test functions/*.test.js từ thư mục dự án. Triển khai firebase deploy --only functions:saveProgressTest --project <PROJECT_TEST_ID>. Nếu chưa triển khai đợt trước, phải triển khai các functions cũ theo hướng dẫn đợt 11.
+4. Triển khai game.js/index.html mới và firestore.rules trong cùng đợt bảo trì, sau khi xác nhận callable đã sẵn sàng. firebase deploy --only firestore:rules --project <PROJECT_TEST_ID>. Client cũ không thể ghi saves sau khi áp Rules mới, cần tải lại game. Không dán Rules này vào LIVE.
+5. Thử tài khoản TEST thường: lưu, nhận thư, đăng nhập hai máy, admin reset/khôi phục, offline/online. Trên máy cũ chưa có mốc phiên bản server, nếu bản lưu local khác bản cloud thì giữ backup rồi lấy cloud, không tự đẩy local lên. Có thể xuất bản khôi phục ở mục tài khoản; việc nhập bản cũ chỉ dành cho test và có thể ghi đè tiến trình, không tự nhập lại sau khi nhận thưởng. Xung đột trong lúc lưu sẽ giữ bản sao rồi yêu cầu tải lại. Mất phản hồi mạng sau khi server đã ghi có thể dẫn đến xung đột và cần đồng bộ lại.
+6. Nếu lỗi, giữ bản lưu đã xuất; khôi phục game.js/index.html và firestore.rules cũ từ đợt 11 cùng nhau trong TEST. Không xóa tài khoản hoặc thư thưởng để thử lại.
+
+GIỚI HẠN:
+- Đây là bảo vệ luồng lưu, không phải chống gian lận tài nguyên. Người thử nghiệm vẫn gửi dữ liệu tự tính; có thể tự thay đổi chỉ số, vật phẩm, phiên và các bản sao cũ. PvP, Bang Hội, bảng Thần Đàn và save_history chưa chuyển sang quyền ghi máy chủ đầy đủ.
+- Tăng chi phí callable và lượt đọc transaction so với ghi trực tiếp. Chưa đo tải. Chưa kiểm thử emulator, Firebase thật hoặc Android.
+- Lõi chiến đấu chỉ khớp công thức cơ bản hiện có, chưa mô phỏng buff/debuff, nộ, bất tử, phản đòn, targeting, kỹ năng riêng, RNG hoặc chỉ số máy chủ. Không dùng làm trọng tài tự động.
+- Không đổi kỹ năng, chỉ số, UI chiến đấu, BIN, admin, APK, hay nạp tiền. Không thêm lưu 5 đội hình.

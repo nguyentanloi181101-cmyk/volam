@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: hit threshold and three independent components
+ok 1 - hit threshold and three independent components
+  ---
+  duration_ms: 1.467049
+  type: 'test'
+  ...
+# Subtest: 100% block never reduces pierce, minimum attack and config
+ok 2 - 100% block never reduces pierce, minimum attack and config
+  ---
+  duration_ms: 0.149395
+  type: 'test'
+  ...
+# Subtest: split skill raw only, crit and pierce fixed per hit
+ok 3 - split skill raw only, crit and pierce fixed per hit
+  ---
+  duration_ms: 0.155444
+  type: 'test'
+  ...
+# Subtest: invalid inputs fail
+ok 4 - invalid inputs fail
+  ---
+  duration_ms: 0.265861
+  type: 'test'
+  ...
+# Subtest: currency, pill, item, EXP, unchanged source
+ok 5 - currency, pill, item, EXP, unchanged source
+  ---
+  duration_ms: 2.505653
+  type: 'test'
+  ...
+# Subtest: shards and distinct equipment IDs
+ok 6 - shards and distinct equipment IDs
+  ---
+  duration_ms: 1.482111
+  type: 'test'
+  ...
+# Subtest: beast and beast shards
+ok 7 - beast and beast shards
+  ---
+  duration_ms: 0.605792
+  type: 'test'
+  ...
+# Subtest: reject malformed reward, unsafe amount and unsupported IDs
+ok 8 - reject malformed reward, unsafe amount and unsupported IDs
+  ---
+  duration_ms: 0.695317
+  type: 'test'
+  ...
+# Subtest: valid save, reject unknown fields and wrong value types
+ok 9 - valid save, reject unknown fields and wrong value types
+  ---
+  duration_ms: 15.220829
+  type: 'test'
+  ...
+# Subtest: new save must expect null
+ok 10 - new save must expect null
+  ---
+  duration_ms: 1.001709
+  type: 'test'
+  ...
+# Subtest: only exact base version can write; stale clients after mail rejected
+ok 11 - only exact base version can write; stale clients after mail rejected
+  ---
+  duration_ms: 0.233382
+  type: 'test'
+  ...
+# Subtest: reset epoch and malformed version rejected
+ok 12 - reset epoch and malformed version rejected
+  ---
+  duration_ms: 0.222305
+  type: 'test'
+  ...
+# Subtest: server roster rejects invalid hp, unsafe stats, oversized team
+ok 13 - server roster rejects invalid hp, unsafe stats, oversized team
+  ---
+  duration_ms: 3.44717
+  type: 'test'
+  ...
+# Subtest: server combat deterministic; no overkill; input immutable
+ok 14 - server combat deterministic; no overkill; input immutable
+  ---
+  duration_ms: 11.182398
+  type: 'test'
+  ...
+# Subtest: miss and bounded rounds
+ok 15 - miss and bounded rounds
+  ---
+  duration_ms: 1.323333
+  type: 'test'
+  ...
+# Subtest: bracket odd players, all unique ranks, reproducible
+ok 16 - bracket odd players, all unique ranks, reproducible
+  ---
+  duration_ms: 2.920448
+  type: 'test'
+  ...
+# Subtest: boss ranking tie and zero damage
+ok 17 - boss ranking tie and zero damage
+  ---
+  duration_ms: 0.213101
+  type: 'test'
+  ...
+# Subtest: season ranking combines events, points and ties stable
+ok 18 - season ranking combines events, points and ties stable
+  ---
+  duration_ms: 0.217898
+  type: 'test'
+  ...
+# Subtest: boss: approved roster, client damage ignored, repeated request, shared HP, one mail
+ok 19 - boss: approved roster, client damage ignored, repeated request, shared HP, one mail
+  ---
+  duration_ms: 5.430847
+  type: 'test'
+  ...
+# Subtest: PK snapshot, server finalizes odd bracket, season aggregation and mail retries
+ok 20 - PK snapshot, server finalizes odd bracket, season aggregation and mail retries
+  ---
+  duration_ms: 11.425214
+  type: 'test'
+  ...
+# Subtest: guild: unique name, single application, approval, privilege, succession and cooldown
+ok 21 - guild: unique name, single application, approval, privilege, succession and cooldown
+  ---
+  duration_ms: 3.072496
+  type: 'test'
+  ...
+# Subtest: invalid session and unauthorized admin rejected
+ok 22 - invalid session and unauthorized admin rejected
+  ---
+  duration_ms: 0.443227
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 166.373416

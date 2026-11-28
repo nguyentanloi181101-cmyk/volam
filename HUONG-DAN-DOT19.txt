@@ -1,0 +1,24 @@
+MỘNG HUYỄN — ĐỢT 19 — ENGINE ULTI V2 / BẢO VẬT / LINH THÚ TEST
+
+1. Phạm vi
+- Bản nâng cấp chênh lệch từ đợt 18. Sao lưu game và dữ liệu trước khi ghi đè.
+- 47 tướng hoạt động có nhánh Ulti riêng và 4 giai Công Pháp lấy từ cấu hình mặc định game gốc; 235 tổ hợp gồm cả chưa nâng. Tra ID và tham số trong functions/combat-v2-catalog.json.
+- Thanh Y Tiên Tử (ID 1) không có trong danh sách 47 tướng hiện tại; chỉ giữ cho mô phỏng Admin kiểm tra hồi sinh và bất tử, không được cấp hồ sơ người chơi.
+- Bổ sung phản sát thương, hồi sinh, bất tử, bỏ qua bất tử của chiêu tương ứng, chảy máu, thiêu đốt, cơ chế tick độc (chưa nối riêng trigger độc cho tướng), cấm hồi máu, khóa buff, miễn choáng, thôi miên, giảm/trả HP, nổ bị động. Thời điểm tick và một số luật đặc biệt vẫn là mô hình TEST, chưa chứng minh parity.
+- 17 bảo vật, 6 linh thú, 3 bộ bảo vật và 6 nội tại linh thú theo danh mục mặc định. Chỉ tính phần cộng chỉ số, không cấp vật phẩm hoặc nâng đồ thật, không có kho trang bị server. Giới hạn thử nghiệm tối đa 3 bảo vật khác loại/tướng, cấp bảo vật 0–100, cấp linh thú 0–25, sao 0–10. Không áp dụng override admin từ game_config/main.
+- Chỉ Admin xác nhận chỉ số trước cộng gear và chỉ số cơ bản dùng tính %, server tính phần cộng rồi lưu hồ sơ TEST. Không nhận tổng chỉ số hay gear do client người chơi tự gửi vào trận. Hồ sơ đã cấp đợt 18 tiếp tục dùng, không tự reset hoặc cộng gear lại.
+- Đội hình 1–5 tướng khác ID, skillLv 1–10, quality 0–6, tier 0–4. Các thông số số học có giới hạn; tie-break và seed cố định chỉ để kiểm thử. Không dùng để quyết định thưởng chính thức.
+
+2. Cài đặt và sử dụng
+- Đã cập nhật đợt 18 trước. Giải nén vào thư mục game, giữ cấu trúc functions/. Không sửa ảnh, BIN, Firestore rules hoặc package.json trong đợt này.
+- Trong functions, cài dependency theo package.json hiện tại nếu cần. Chạy node --test *.test.js. Xác minh Firebase project TEST bằng firebase use, về thư mục gốc, triển khai firebase deploy --only functions:serverCombatV2. Nếu chưa có server và rules từ các đợt trước, triển khai theo hướng dẫn đợt 18 và các đợt tương ứng trước.
+- Ctrl+F5. Admin -> Đợt 19 · Ulti V2 / Công Pháp / Bảo vật TEST. Nhập đội A/B JSON, bấm Mô phỏng A vs B. Không phải trận PvP thật.
+- Ví dụ đội A có gear: [{"id":73649,"hp":50000,"atk":1000,"spd":120,"acc":1000,"def":300,"tier":0,"gear":{"base":{"hp":50000,"atk":1000},"treasures":[{"id":6,"lv":0,"star":0},{"id":8,"lv":0,"star":0},{"id":9,"lv":0,"star":0}],"pet":{"id":1,"lv":0,"star":0}}}]
+- Ví dụ trên cộng thêm 4560 công, 14500 phá giáp, 540 sát thương bạo; công sau gear = 5560. Không nhập lại chỉ số đã cộng gear vào hp/atk trước gear. gear.base cần các chỉ số cơ bản đã xác minh (hp, atk bắt buộc; các trường khác dùng 0 nếu thiếu). Các ID tra trong functions/gear-v2-catalog.json.
+- Admin có thể cấp một lần hồ sơ cho UID tester mới. Người chơi vào Giang Hồ -> Ulti V2 · 47 tướng · TEST; nâng Công Pháp bằng kho sách TEST, đấu gương và xem log server. Admin có thể thử đội hình gear mà không cần cấp hồ sơ mới.
+
+3. Kiểm thử và giới hạn
+- Node test: 56/56 đạt, bao gồm hồi quy 46 test đợt 18 và 10 test bổ sung; toàn bộ 235 tổ hợp có thể chạy Ulti, kiểm tra lặp seed. Không đồng nghĩa khớp hoàn toàn với engine client.
+- Kiểm tra các tình huống hàng trước, thôi miên, phản sát thương, miễn choáng, hồi sinh, khóa buff, cấm hồi máu, công thức gear và kiểm tra quyền. Chưa có Firebase Emulator hoặc deployment thật và chưa chạy UI trên game hoàn chỉnh.
+- V2 chỉ hoạt động trong phòng TEST; Boss thế giới, Boss Bang, Hoa Sơn, Bang Chiến giữ engine Basic-v1. Không thay đổi kết quả thưởng, kho thật hoặc save thật.
+- Chưa đồng bộ replay animation và chưa so sánh từng hit với client. Chưa có engine kinh tế chính thức, kho gear/linh thú do server cấp và xác nhận quyền sở hữu thực, nâng cấp vật phẩm hoặc chuyển kho cũ. Cần chuyển nguồn chỉ số/tài nguyên sang server trước khi phát hành.

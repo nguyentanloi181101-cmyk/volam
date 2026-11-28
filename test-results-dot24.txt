@@ -1,0 +1,664 @@
+TAP version 13
+# Subtest: hit threshold and three independent components
+ok 1 - hit threshold and three independent components
+  ---
+  duration_ms: 1.71461
+  type: 'test'
+  ...
+# Subtest: 100% block never reduces pierce, minimum attack and config
+ok 2 - 100% block never reduces pierce, minimum attack and config
+  ---
+  duration_ms: 0.210587
+  type: 'test'
+  ...
+# Subtest: split skill raw only, crit and pierce fixed per hit
+ok 3 - split skill raw only, crit and pierce fixed per hit
+  ---
+  duration_ms: 0.235474
+  type: 'test'
+  ...
+# Subtest: invalid inputs fail
+ok 4 - invalid inputs fail
+  ---
+  duration_ms: 0.386662
+  type: 'test'
+  ...
+# Subtest: 47 active heroes exactly match CP catalog; retired Thanh Y excluded
+ok 5 - 47 active heroes exactly match CP catalog; retired Thanh Y excluded
+  ---
+  duration_ms: 1.484563
+  type: 'test'
+  ...
+# Subtest: Hỏa Đế targets only front row, four strikes each, burn ticks
+ok 6 - Hỏa Đế targets only front row, four strikes each, burn ticks
+  ---
+  duration_ms: 9.410287
+  type: 'test'
+  ...
+# Subtest: Bạch Cốt Tinh tier four charms three and redirects damage to own side
+ok 7 - Bạch Cốt Tinh tier four charms three and redirects damage to own side
+  ---
+  duration_ms: 3.143349
+  type: 'test'
+  ...
+# Subtest: retired healer admin simulation: immortality and revival
+ok 8 - retired healer admin simulation: immortality and revival
+  ---
+  duration_ms: 0.732552
+  type: 'test'
+  ...
+# Subtest: Hằng Nga reflects and reduces incoming damage
+ok 9 - Hằng Nga reflects and reduces incoming damage
+  ---
+  duration_ms: 0.395965
+  type: 'test'
+  ...
+# Subtest: Sơn Tinh immunity prevents Tuyết Đế stun and false freeze log
+ok 10 - Sơn Tinh immunity prevents Tuyết Đế stun and false freeze log
+  ---
+  duration_ms: 0.475826
+  type: 'test'
+  ...
+# Subtest: No healing blocks Bạch Giáp recovery and regen; Hải Công Chúa locks buffs
+ok 11 - No healing blocks Bạch Giáp recovery and regen; Hải Công Chúa locks buffs
+  ---
+  duration_ms: 0.845993
+  type: 'test'
+  ...
+# Subtest: 17 treasures and 6 pets, set and pet passives use base, no double application
+ok 12 - 17 treasures and 6 pets, set and pet passives use base, no double application
+  ---
+  duration_ms: 1.286064
+  type: 'test'
+  ...
+# Subtest: gear invalid duplicate, level, stars, missing trusted base rejected
+ok 13 - gear invalid duplicate, level, stars, missing trusted base rejected
+  ---
+  duration_ms: 0.818121
+  type: 'test'
+  ...
+# Subtest: all 47 CP entries have four tiers; selected params replace base, never accumulate
+ok 14 - all 47 CP entries have four tiers; selected params replace base, never accumulate
+  ---
+  duration_ms: 2.279359
+  type: 'test'
+  ...
+# Subtest: each supported ultimate executes with every CP stage and deterministic output
+ok 15 - each supported ultimate executes with every CP stage and deterministic output
+  ---
+  duration_ms: 98.621539
+  type: 'test'
+  ...
+# Subtest: unknown skills, duplicate heroes, invalid tier and oversized rounds rejected
+ok 16 - unknown skills, duplicate heroes, invalid tier and oversized rounds rejected
+  ---
+  duration_ms: 0.712131
+  type: 'test'
+  ...
+# Subtest: Tây Môn hits three selected targets, tier 4 eight hits, stun skips action
+ok 17 - Tây Môn hits three selected targets, tier 4 eight hits, stun skips action
+  ---
+  duration_ms: 0.648085
+  type: 'test'
+  ...
+# Subtest: Dương Quá: 5 hits, raw split but pierce full on each, buff prior to hits
+ok 18 - Dương Quá: 5 hits, raw split but pierce full on each, buff prior to hits
+  ---
+  duration_ms: 0.516977
+  type: 'test'
+  ...
+# Subtest: Tiểu Long Nữ chooses highest atk, buffs before hits, bypass defense
+ok 19 - Tiểu Long Nữ chooses highest atk, buffs before hits, bypass defense
+  ---
+  duration_ms: 0.6578
+  type: 'test'
+  ...
+# Subtest: Triệu Mẫn block buff is points, attacks no more than remaining HP
+ok 20 - Triệu Mẫn block buff is points, attacks no more than remaining HP
+  ---
+  duration_ms: 0.335945
+  type: 'test'
+  ...
+# Subtest: Luận Kiếm order: team-first ignores speed, normal speed picks faster unit
+ok 21 - Luận Kiếm order: team-first ignores speed, normal speed picks faster unit
+  ---
+  duration_ms: 0.280111
+  type: 'test'
+  ...
+# Subtest: misses do not deal damage; raw from buffs remains finite
+ok 22 - misses do not deal damage; raw from buffs remains finite
+  ---
+  duration_ms: 0.515735
+  type: 'test'
+  ...
+# Subtest: Thủy Long CP_HL replaces role base and charges team rage; always ultimate
+ok 23 - Thủy Long CP_HL replaces role base and charges team rage; always ultimate
+  ---
+  duration_ms: 0.850049
+  type: 'test'
+  ...
+# Subtest: Thiết Phiến silence blocks ultimate; Tuyết Đế freezes; Thủy Tinh resets rage
+ok 24 - Thiết Phiến silence blocks ultimate; Tuyết Đế freezes; Thủy Tinh resets rage
+  ---
+  duration_ms: 0.94366
+  type: 'test'
+  ...
+# Subtest: economy catalog has all 47 active heroes and verified rare pool
+ok 25 - economy catalog has all 47 active heroes and verified rare pool
+  ---
+  duration_ms: 6.549031
+  type: 'test'
+  ...
+# Subtest: economy pity on 50th, duplicate shards, no reroll of old profile
+ok 26 - economy pity on 50th, duplicate shards, no reroll of old profile
+  ---
+  duration_ms: 1.112333
+  type: 'test'
+  ...
+# Subtest: economy exact original level cost and 25 shard merge
+ok 27 - economy exact original level cost and 25 shard merge
+  ---
+  duration_ms: 0.901215
+  type: 'test'
+  ...
+# Subtest: economy limits, no negative or unknown currencies, reject spoofed input
+ok 28 - economy limits, no negative or unknown currencies, reject spoofed input
+  ---
+  duration_ms: 0.606171
+  type: 'test'
+  ...
+# Subtest: economy gear frame constraints, star consumption and gear computed from owned items
+ok 29 - economy gear frame constraints, star consumption and gear computed from owned items
+  ---
+  duration_ms: 1.889903
+  type: 'test'
+  ...
+# Subtest: economy duplicate hero merge requires 10 shards and no duplicate slots
+ok 30 - economy duplicate hero merge requires 10 shards and no duplicate slots
+  ---
+  duration_ms: 0.416366
+  type: 'test'
+  ...
+# Subtest: gem cost includes original stone, socket ownership, upgrade, remove without duplication
+ok 31 - gem cost includes original stone, socket ownership, upgrade, remove without duplication
+  ---
+  duration_ms: 2.999603
+  type: 'test'
+  ...
+# Subtest: phu consumes 25, requires all four same and removal no refund; gem and phu affect real buildTeam
+ok 32 - phu consumes 25, requires all four same and removal no refund; gem and phu affect real buildTeam
+  ---
+  duration_ms: 2.644018
+  type: 'test'
+  ...
+# Subtest: breakthrough exponential costs; nurture normal and advanced; adds to base and separate stats
+ok 33 - breakthrough exponential costs; nurture normal and advanced; adds to base and separate stats
+  ---
+  duration_ms: 1.073805
+  type: 'test'
+  ...
+# Subtest: account XP and default PVE rewards, stamina and daily reset
+ok 34 - account XP and default PVE rewards, stamina and daily reset
+  ---
+  duration_ms: 1.086234
+  type: 'test'
+  ...
+# Subtest: PVE 4-wave win carries HP, grants fixed wallet reward, unlocks only next board; gear claim once
+ok 35 - PVE 4-wave win carries HP, grants fixed wallet reward, unlocks only next board; gear claim once
+  ---
+  duration_ms: 12.898914
+  type: 'test'
+  ...
+# Subtest: PVE loss spends stamina but no rewards, actual simulation run deterministic with four phases at most
+ok 36 - PVE loss spends stamina but no rewards, actual simulation run deterministic with four phases at most
+  ---
+  duration_ms: 16.012207
+  type: 'test'
+  ...
+# Subtest: sweep fixed ten clears, server costs and same rewards, not allowed on locked board
+ok 37 - sweep fixed ten clears, server costs and same rewards, not allowed on locked board
+  ---
+  duration_ms: 0.799983
+  type: 'test'
+  ...
+# Subtest: dot21 legacy profile initializes new fields without changing old wallet or ownership
+ok 38 - dot21 legacy profile initializes new fields without changing old wallet or ownership
+  ---
+  duration_ms: 2.108602
+  type: 'test'
+  ...
+# Subtest: hero levels obey account cap, original costs and spare EXP
+ok 39 - hero levels obey account cap, original costs and spare EXP
+  ---
+  duration_ms: 1.240866
+  type: 'test'
+  ...
+# Subtest: hero upgrade rejects unowned, invalid batch and cannot skip star requirement
+ok 40 - hero upgrade rejects unowned, invalid batch and cannot skip star requirement
+  ---
+  duration_ms: 2.10054
+  type: 'test'
+  ...
+# Subtest: star 6 exact shards and phach, partial failure atomic
+ok 41 - star 6 exact shards and phach, partial failure atomic
+  ---
+  duration_ms: 1.320216
+  type: 'test'
+  ...
+# Subtest: skills and CP use correct books, quality and CP require six stars
+ok 42 - skills and CP use correct books, quality and CP require six stars
+  ---
+  duration_ms: 0.866884
+  type: 'test'
+  ...
+# Subtest: quality exact first costs and feeds combat HL metadata
+ok 43 - quality exact first costs and feeds combat HL metadata
+  ---
+  duration_ms: 1.353526
+  type: 'test'
+  ...
+# Subtest: forge consumes exact ingredients and training applies additive bonuses
+ok 44 - forge consumes exact ingredients and training applies additive bonuses
+  ---
+  duration_ms: 1.209459
+  type: 'test'
+  ...
+# Subtest: regular equipment uses original stones, firestone and replacement by type
+ok 45 - regular equipment uses original stones, firestone and replacement by type
+  ---
+  duration_ms: 4.361641
+  type: 'test'
+  ...
+# Subtest: equipment and treasure share bag limit, spoofed type rejected
+ok 46 - equipment and treasure share bag limit, spoofed type rejected
+  ---
+  duration_ms: 1.164713
+  type: 'test'
+  ...
+# Subtest: NPC IDs do not overlap hero catalog; default roster rejects NPC ownership
+ok 47 - NPC IDs do not overlap hero catalog; default roster rejects NPC ownership
+  ---
+  duration_ms: 2.046999
+  type: 'test'
+  ...
+# Subtest: 100 stages / 1000 boards: first wave 3 distinct soldiers, bounds at high boards, other waves untouched
+ok 48 - 100 stages / 1000 boards: first wave 3 distinct soldiers, bounds at high boards, other waves untouched
+  ---
+  duration_ms: 35.853035
+  type: 'test'
+  ...
+# Subtest: all 47 heroes x 5 tiers versus soldiers; deterministic and no exceptions
+ok 49 - all 47 heroes x 5 tiers versus soldiers; deterministic and no exceptions
+  ---
+  duration_ms: 137.296906
+  type: 'test'
+  ...
+# Subtest: soldier rage reaches ultimate with three logged hits; NPC disabled outside PVE
+ok 50 - soldier rage reaches ultimate with three logged hits; NPC disabled outside PVE
+  ---
+  duration_ms: 0.466212
+  type: 'test'
+  ...
+# Subtest: guild boss 3% direct/1% other cap, debuff immune, net HP, no fake boss ownership
+ok 51 - guild boss 3% direct/1% other cap, debuff immune, net HP, no fake boss ownership
+  ---
+  duration_ms: 7.526352
+  type: 'test'
+  ...
+# Subtest: normalized reviewed migration retains upgraded progress/items, rebuilds stats, marks one-off gear reward claimed
+ok 52 - normalized reviewed migration retains upgraded progress/items, rebuilds stats, marks one-off gear reward claimed
+  ---
+  duration_ms: 2.313149
+  type: 'test'
+  ...
+# Subtest: migration rejects unknown totals, duplicate objects, unowned tướng, invalid stage and upgrade
+ok 53 - migration rejects unknown totals, duplicate objects, unowned tướng, invalid stage and upgrade
+  ---
+  duration_ms: 1.626316
+  type: 'test'
+  ...
+# Subtest: default hit/damage parity: extract actual missed/calcDmg functions from game.js and compare 2048 cases
+ok 54 - default hit/damage parity: extract actual missed/calcDmg functions from game.js and compare 2048 cases
+  ---
+  duration_ms: 9.091277
+  type: 'test'
+  ...
+# Subtest: borrowed boss skills are deterministic, no 3 same actions in a row, use only real catalog
+ok 55 - borrowed boss skills are deterministic, no 3 same actions in a row, use only real catalog
+  ---
+  duration_ms: 248.107642
+  type: 'test'
+  ...
+# Subtest: currency, pill, item, EXP, unchanged source
+ok 56 - currency, pill, item, EXP, unchanged source
+  ---
+  duration_ms: 1.400808
+  type: 'test'
+  ...
+# Subtest: shards and distinct equipment IDs
+ok 57 - shards and distinct equipment IDs
+  ---
+  duration_ms: 0.809438
+  type: 'test'
+  ...
+# Subtest: beast and beast shards
+ok 58 - beast and beast shards
+  ---
+  duration_ms: 0.351278
+  type: 'test'
+  ...
+# Subtest: reject malformed reward, unsafe amount and unsupported IDs
+ok 59 - reject malformed reward, unsafe amount and unsupported IDs
+  ---
+  duration_ms: 0.623718
+  type: 'test'
+  ...
+# Subtest: valid save, reject unknown fields and wrong value types
+ok 60 - valid save, reject unknown fields and wrong value types
+  ---
+  duration_ms: 6.633108
+  type: 'test'
+  ...
+# Subtest: new save must expect null
+ok 61 - new save must expect null
+  ---
+  duration_ms: 0.775136
+  type: 'test'
+  ...
+# Subtest: only exact base version can write; stale clients after mail rejected
+ok 62 - only exact base version can write; stale clients after mail rejected
+  ---
+  duration_ms: 0.29938
+  type: 'test'
+  ...
+# Subtest: reset epoch and malformed version rejected
+ok 63 - reset epoch and malformed version rejected
+  ---
+  duration_ms: 0.148273
+  type: 'test'
+  ...
+# Subtest: server roster rejects invalid hp, unsafe stats, oversized team
+ok 64 - server roster rejects invalid hp, unsafe stats, oversized team
+  ---
+  duration_ms: 2.009974
+  type: 'test'
+  ...
+# Subtest: server combat deterministic; no overkill; input immutable
+ok 65 - server combat deterministic; no overkill; input immutable
+  ---
+  duration_ms: 8.465465
+  type: 'test'
+  ...
+# Subtest: miss and bounded rounds
+ok 66 - miss and bounded rounds
+  ---
+  duration_ms: 0.785291
+  type: 'test'
+  ...
+# Subtest: bracket odd players, all unique ranks, reproducible
+ok 67 - bracket odd players, all unique ranks, reproducible
+  ---
+  duration_ms: 2.035332
+  type: 'test'
+  ...
+# Subtest: boss ranking tie and zero damage
+ok 68 - boss ranking tie and zero damage
+  ---
+  duration_ms: 0.22577
+  type: 'test'
+  ...
+# Subtest: season ranking combines events, points and ties stable
+ok 69 - season ranking combines events, points and ties stable
+  ---
+  duration_ms: 0.185199
+  type: 'test'
+  ...
+# Subtest: boss: approved roster, client damage ignored, repeated request, shared HP, one mail
+ok 70 - boss: approved roster, client damage ignored, repeated request, shared HP, one mail
+  ---
+  duration_ms: 9.960394
+  type: 'test'
+  ...
+# Subtest: PK snapshot, server finalizes odd bracket, season aggregation and mail retries
+ok 71 - PK snapshot, server finalizes odd bracket, season aggregation and mail retries
+  ---
+  duration_ms: 13.219146
+  type: 'test'
+  ...
+# Subtest: guild: unique name, single application, approval, privilege, succession and cooldown
+ok 72 - guild: unique name, single application, approval, privilege, succession and cooldown
+  ---
+  duration_ms: 4.526679
+  type: 'test'
+  ...
+# Subtest: invalid session and unauthorized admin rejected
+ok 73 - invalid session and unauthorized admin rejected
+  ---
+  duration_ms: 0.574475
+  type: 'test'
+  ...
+# Subtest: guild test wallet: admin-only one-time grant, donation costs and levels, no double spend
+ok 74 - guild test wallet: admin-only one-time grant, donation costs and levels, no double spend
+  ---
+  duration_ms: 3.958986
+  type: 'test'
+  ...
+# Subtest: basin shared threshold, receipt replay and limit, reward isolated
+ok 75 - basin shared threshold, receipt replay and limit, reward isolated
+  ---
+  duration_ms: 3.617032
+  type: 'test'
+  ...
+# Subtest: boss shared HP, two daily attempts, server damage and replay
+ok 76 - boss shared HP, two daily attempts, server damage and replay
+  ---
+  duration_ms: 3.60262
+  type: 'test'
+  ...
+# Subtest: guild transfer only leader, insufficient funds rollback, no client wallet mutation
+ok 77 - guild transfer only leader, insufficient funds rollback, no client wallet mutation
+  ---
+  duration_ms: 1.733177
+  type: 'test'
+  ...
+# Subtest: guild time reset follows VN midnight and Monday/Thursday 03:00
+ok 78 - guild time reset follows VN midnight and Monday/Thursday 03:00
+  ---
+  duration_ms: 0.449156
+  type: 'test'
+  ...
+# Subtest: Chí Tôn charges once, unlock shared, HP double, common daily quota
+ok 79 - Chí Tôn charges once, unlock shared, HP double, common daily quota
+  ---
+  duration_ms: 4.413128
+  type: 'test'
+  ...
+# Subtest: boss kill creates lots once; auction escrow, outbid refund, replay, settle once
+ok 80 - boss kill creates lots once; auction escrow, outbid refund, replay, settle once
+  ---
+  duration_ms: 4.558678
+  type: 'test'
+  ...
+# Subtest: buy now refunds previous bidder and charges fixed server price
+ok 81 - buy now refunds previous bidder and charges fixed server price
+  ---
+  duration_ms: 0.834366
+  type: 'test'
+  ...
+# Subtest: training server cost, level gating, retry and stat increase
+ok 82 - training server cost, level gating, retry and stat increase
+  ---
+  duration_ms: 0.877951
+  type: 'test'
+  ...
+# Subtest: guild war mutual consent, server results, one match per day, replay
+ok 83 - guild war mutual consent, server results, one match per day, replay
+  ---
+  duration_ms: 2.165547
+  type: 'test'
+  ...
+# Subtest: admin migration accepts verified UID membership only and rejects duplicates
+ok 84 - admin migration accepts verified UID membership only and rejects duplicates
+  ---
+  duration_ms: 0.805422
+  type: 'test'
+  ...
+# Subtest: V2 admin approval, preview isolated from rewards and client team tampering
+ok 85 - V2 admin approval, preview isolated from rewards and client team tampering
+  ---
+  duration_ms: 4.435011
+  type: 'test'
+  ...
+# Subtest: V2 CP book costs server-owned, one transaction per tier, replay and insufficient stock
+ok 86 - V2 CP book costs server-owned, one transaction per tier, replay and insufficient stock
+  ---
+  duration_ms: 0.699822
+  type: 'test'
+  ...
+# Subtest: V2 gear approved by admin only; preview ignores injected gear and retired hero cannot enroll
+ok 87 - V2 gear approved by admin only; preview ignores injected gear and retired hero cannot enroll
+  ---
+  duration_ms: 1.660588
+  type: 'test'
+  ...
+# Subtest: economy: admin-only additive grants, receipt replay, locked accounts, private wallet
+ok 88 - economy: admin-only additive grants, receipt replay, locked accounts, private wallet
+  ---
+  duration_ms: 2.429925
+  type: 'test'
+  ...
+# Subtest: economy: server-owned costs, merge and upgrade receipts, stale revision, rollback
+ok 89 - economy: server-owned costs, merge and upgrade receipts, stale revision, rollback
+  ---
+  duration_ms: 2.328894
+  type: 'test'
+  ...
+# Subtest: economy: ownership, star fodder, frame limits and preview ignores fake stats
+ok 90 - economy: ownership, star fodder, frame limits and preview ignores fake stats
+  ---
+  duration_ms: 5.723111
+  type: 'test'
+  ...
+# Subtest: economy: recruit free cooldown, card priority, gold and stable receipt
+ok 91 - economy: recruit free cooldown, card priority, gold and stable receipt
+  ---
+  duration_ms: 1.561879
+  type: 'test'
+  ...
+# Subtest: dot21 progression: admin only account cap/equipment grants; retry and forged client costs ignored
+ok 92 - dot21 progression: admin only account cap/equipment grants; retry and forged client costs ignored
+  ---
+  duration_ms: 1.378023
+  type: 'test'
+  ...
+# Subtest: dot21 forge/train receipt and atomic rollback for inadequate materials
+ok 93 - dot21 forge/train receipt and atomic rollback for inadequate materials
+  ---
+  duration_ms: 1.194447
+  type: 'test'
+  ...
+# Subtest: dot22 gift: admin only, hashed storage, idempotent creation, no arbitrary grants
+ok 94 - dot22 gift: admin only, hashed storage, idempotent creation, no arbitrary grants
+  ---
+  duration_ms: 2.045537
+  type: 'test'
+  ...
+# Subtest: dot22 one-use code: mail created once, exclusive, credits server not save, forged gifts ignored
+ok 95 - dot22 one-use code: mail created once, exclusive, credits server not save, forged gifts ignored
+  ---
+  duration_ms: 2.014981
+  type: 'test'
+  ...
+# Subtest: dot22 event code max two separate UIDs, bound UID, revoke does not invalidate issued mail
+ok 96 - dot22 event code max two separate UIDs, bound UID, revoke does not invalidate issued mail
+  ---
+  duration_ms: 1.587297
+  type: 'test'
+  ...
+# Subtest: dot22 invalid codes are rate limited, unauthenticated or locked cannot use endpoints
+ok 97 - dot22 invalid codes are rate limited, unauthenticated or locked cannot use endpoints
+  ---
+  duration_ms: 1.488048
+  type: 'test'
+  ...
+# Subtest: dot22 admin mail is idempotent; claiming merges wallet and respects rev
+ok 98 - dot22 admin mail is idempotent; claiming merges wallet and respects rev
+  ---
+  duration_ms: 1.179124
+  type: 'test'
+  ...
+# Subtest: dot22 full bag claim rolls back completely and can retry after space available
+ok 99 - dot22 full bag claim rolls back completely and can retry after space available
+  ---
+  duration_ms: 2.239059
+  type: 'test'
+  ...
+# Subtest: dot22 expired mail and codes cannot be claimed; expired mail can be archived only
+ok 100 - dot22 expired mail and codes cannot be claimed; expired mail can be archived only
+  ---
+  duration_ms: 0.860975
+  type: 'test'
+  ...
+# Subtest: dot22 wallet cap failure rolls back mail and all items; no payment or old save writes
+ok 101 - dot22 wallet cap failure rolls back mail and all items; no payment or old save writes
+  ---
+  duration_ms: 0.602176
+  type: 'test'
+  ...
+# Subtest: dot23 enhancement callable: receipt mismatch, own gear, forged cost ignored
+ok 102 - dot23 enhancement callable: receipt mismatch, own gear, forged cost ignored
+  ---
+  duration_ms: 1.242118
+  type: 'test'
+  ...
+# Subtest: dot23 PVE callable: replay stored as JSON, no fake victory, stale revision and session blocked
+ok 103 - dot23 PVE callable: replay stored as JSON, no fake victory, stale revision and session blocked
+  ---
+  duration_ms: 5.745814
+  type: 'test'
+  ...
+# Subtest: dot23 reviewed import admin only, idempotent, no merge of an existing wallet
+ok 104 - dot23 reviewed import admin only, idempotent, no merge of an existing wallet
+  ---
+  duration_ms: 1.250631
+  type: 'test'
+  ...
+# Subtest: dot23 guild item transfer one way, atomic, receipt replay, no currency transfer
+ok 105 - dot23 guild item transfer one way, atomic, receipt replay, no currency transfer
+  ---
+  duration_ms: 0.591189
+  type: 'test'
+  ...
+# Subtest: dot23 world boss V2 uses server inventory, shared HP and new inbox only; claim once
+ok 106 - dot23 world boss V2 uses server inventory, shared HP and new inbox only; claim once
+  ---
+  duration_ms: 3.811674
+  type: 'test'
+  ...
+# Subtest: dot23 Hoa Son V2 snapshot and ranking use server-owned roster; guild war V2 opt-in
+ok 107 - dot23 Hoa Son V2 snapshot and ranking use server-owned roster; guild war V2 opt-in
+  ---
+  duration_ms: 4.382142
+  type: 'test'
+  ...
+# Subtest: dot24 guild V2 boss locks engine for cycle, uses server gear, receipt replay and quota
+ok 108 - dot24 guild V2 boss locks engine for cycle, uses server gear, receipt replay and quota
+  ---
+  duration_ms: 5.335095
+  type: 'test'
+  ...
+# Subtest: dot24 reviewed snapshot: preview no write, admin fingerprint matching, exactly one import, never legacy write
+ok 109 - dot24 reviewed snapshot: preview no write, admin fingerprint matching, exactly one import, never legacy write
+  ---
+  duration_ms: 2.386209
+  type: 'test'
+  ...
+1..109
+# tests 109
+# suites 0
+# pass 109
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 997.054944

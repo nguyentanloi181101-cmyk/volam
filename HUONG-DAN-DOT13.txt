@@ -1,0 +1,9 @@
+MỘNG HUYỄN GIANG HỒ — ĐỢT 13 (TEST)
+Nền: bản vá đợt 12. Chỉ file thay đổi hoặc mới.
+1. Sao lưu game.js và index.html đang dùng. Ghi đè hai file này vào volam/web (nơi có index.html hiện tại).
+2. Không đổi BIN, Admin, Rules, Firebase Functions, Hot Update. Không cần deploy backend cho riêng bản vá này.
+3. Mở game, vào Tỷ Võ và đánh một trận đến kết thúc. Vào Chiến Tích > Biên bản trận đấu > chọn trận mới > Xem diễn biến.
+4. Có phát tự động, dừng, bước trước/sau, thanh tua. Tướng ra đòn được viền vàng. HP/Nộ là ảnh chụp sau hành động, đầu/cuối hiệp; không phát lại hoạt ảnh kỹ năng hay mô phỏng lại trận.
+5. Giữ tối đa 20 biên bản, tối đa 5 diễn biến mới, 128 khung/trận, tổng phần diễn biến tối đa 100000 byte UTF-8. Trận dài có thể rút gọn và vẫn giữ khung cuối. Trận cũ không có diễn biến. Không ghi trận bỏ cuộc, Luận Kiếm, Danh Tướng Lầu, Thiên Tháp hoặc Bí Cảnh.
+6. Dữ liệu dùng trường mh4_reports cũ, không thêm quyền ghi. Đây là nhật ký client, không phải bằng chứng xếp hạng/thưởng máy chủ. Không thay đổi quy tắc chiến đấu.
+7. Kiểm thử đã chạy: node --check game.js; node --test replay.test.cjs (5/5). Chưa kiểm thử trình duyệt, Firebase, APK. File replay.test.cjs chỉ dùng kiểm thử trên PC có Node.js, không cần đưa lên hosting.

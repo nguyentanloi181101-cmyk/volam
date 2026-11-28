@@ -1,0 +1,22 @@
+MỘNG HUYỄN — ĐỢT 20: KHO, CHIÊU MỘ VÀ KINH TẾ SERVER TEST
+
+1. Phạm vi
+- Bản cập nhật chênh lệch trên đợt 19. Giữ toàn bộ chức năng cũ, tài nguyên BIN/ảnh/âm thanh không thay đổi.
+- Ví riêng trong mh20_economy/{uid}: vàng, bạc, gạo, Búa, Hỏa Thạch, thẻ Sơ Cấp/Cao Cấp. Chỉ Admin được cấp cộng thêm; không nhập tiền từ save local, không được chuyển giữa ví Bang Hội TEST, hồ sơ Công Pháp TEST đợt 19 và ví này.
+- Kho 150 món (giới hạn TEST), 17 loại Bảo Vật, 6 Linh Thú, mảnh của 47 tướng. Mỗi vật phẩm có mã sở hữu riêng; ghép 25 mảnh/đồ, 10 mảnh/tướng chưa sở hữu. Tăng Bảo Vật bằng Búa (300 EXP/búa, cần 300 × 1.3^lv EXP làm tròn, tối đa Lv100); Linh Thú bằng Hỏa Thạch (ceil(10 × 1.5^lv), tối đa Lv25); cả hai tối đa 10 sao, tiêu một món cùng loại khác mã chưa gắn. Mỗi khung 3 bảo vật khác loại, 1 linh thú. 5 khung tướng, không trùng và phải sở hữu. Chưa có trang bị thường theo bộ, cấp/sao tướng, Công Pháp hay hệ thống luyện thể trong kho mới.
+- Chiêu mộ Sơ Cấp 1 tướng/5 phút, Cao Cấp 2 tướng/5 giờ, 10 Lần/24 giờ; lượt miễn phí không cộng dồn. Nếu đang chờ: thẻ trước, vàng sau (30/60/300). Mặc định trọng số bằng nhau, bảo hiểm tím 50 lượt, trùng +8 mảnh. 47 tướng và 15 tướng tím lấy từ hero-data(5).js kết hợp bộ nạp game.js của đợt 19. Không đưa Thanh Y trở lại. Chi phí, thời gian và trọng số là cấu hình mặc định đóng băng, chưa dùng override admin động. RNG do server sinh.
+- Mỗi giao dịch kiểm tra danh tính Firebase, quyền tester, khóa tài khoản, session, trạng thái bảo trì (trừ Admin), phiên bản kho, biên nhận requestId và dấu vết Admin. Không có API cấp vàng từ client. Các lần gửi lại cùng yêu cầu trả biên nhận; yêu cầu khác cùng mã hoặc phiên bản cũ bị từ chối. Biên nhận giữ lại, giới hạn phiên bản TEST 1 triệu/UID. Trạng thái kho và biên nhận ghi trong cùng transaction.
+- Đấu gương V2: máy chủ dựng đội hình từ tướng sở hữu và Bảo Vật/Linh Thú đã gắn, lấy chỉ số cơ bản từ catalog mặc định, tier 0, skillLv 1. Không nhận chỉ số/đội hình do client tự khai. Chỉ hiển thị kết quả HP, hash; không phát thưởng, chưa replay animation, chưa nối vào Boss, Hoa Sơn, Bang Chiến. Không phải đội hình cấp/sao hoàn chỉnh của game thật.
+
+2. Cài đặt
+- Sao lưu game và dữ liệu Firebase. Cập nhật đợt 19 đầy đủ trước, sau đó giải nén ZIP này vào thư mục game, giữ nguyên cấu trúc functions/.
+- Kiểm tra project TEST bằng firebase use; trong functions/ chạy npm install theo package.json hiện có nếu chưa cài, node --test *.test.js. Trở về thư mục gốc chạy:
+  firebase deploy --only functions:serverEconomy,firestore:rules
+  (Nếu chưa deploy các đợt trước thì theo hướng dẫn từng đợt. Không triển khai nhầm project production.)
+- Ctrl+F5. Admin: mở Đợt 20 · Kho Server TEST, nhập UID tester đã được phép, bấm Tải kho, xem JSON. Gói mẫu cấp vàng/bạc/gạo/Búa/Hỏa Thạch/thẻ, mảnh bảo vật ID6, mảnh pet ID1 và Dương Quá. Bấm Cấp gói TEST. Mỗi lần cấp thêm phải tải lại phiên bản; nếu mất phản hồi dùng nút Gửi lại yêu cầu đang chờ (trong cùng phiên trang). Không bấm cấp mới nếu chưa rõ lần trước đã thành công.
+- Người chơi đăng nhập: Giang Hồ → Kho · Chiêu Mộ Server · TEST. Ghép mảnh, tăng cấp/sao, gắn khung, lưu đội hình, chiêu mộ, đấu gương. Thao tác chỉ đổi kho TEST. Nếu mất mạng, giao diện cho gửi lại mã giao dịch trong phiên hiện tại. Sau tải lại trang, kiểm tra kho trước khi thao tác mới. Thời gian hiển thị theo đồng hồ máy người dùng, tính lượt miễn phí do server quyết định.
+
+3. Kiểm thử
+- 66/66 node:test đạt (56 hồi quy từ đợt 19 + 10 mới). Bài kiểm thử thuần và backend giả lập Firestore, chưa có Firebase Emulator hoặc deployment thật. Không kiểm tra được tranh chấp transaction nhiều người chơi thực tế hoặc UI trình duyệt trong game hoàn chỉnh. Xem test-results-dot20.txt.
+- Đã kiểm tra cú pháp JS và nội dung ZIP; chưa kiểm tra cú pháp rules bằng Firebase CLI. Rules chặn đọc/ghi trực tiếp collection ví mới; dữ liệu cũ giữ nguyên quyền TEST của các đợt trước.
+- Không gọi đây là bản chống hack toàn game. Save cũ, kinh tế Bang Hội, hộp thư, quà gift code và tài nguyên game thật vẫn chưa chuyển sang kho mới. Cần chuyển nguồn thưởng, trang bị thường, cấp/sao tướng, Công Pháp, các chế độ chiến đấu và quyền sở hữu chính thức; đối chiếu engine trước khi mở thưởng chính thức. Chưa nhập kho cũ để tránh tin dữ liệu client giả.

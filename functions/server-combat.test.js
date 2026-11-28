@@ -1,0 +1,8 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {roster,fight,bracket,bossRanking,seasonRanking}=require('./server-combat');
+const hero=(hp=100,atk=80)=>({hp,atk,spd:100,acc:300});
+test('server roster rejects invalid hp, unsafe stats, oversized team',()=>{for(const bad of [[hero(0)],[hero(1.5)],[hero(100,Infinity)],Array(11).fill(hero()),[]])assert.throws(()=>roster(bad));});
+test('server combat deterministic; no overkill; input immutable',()=>{const a=[hero(100,1000)],b=[hero(80,1)];const r=fight(a,b,'a');assert.equal(r.winner,0);assert.equal(r.damage[0],80);assert.deepEqual(r,fight(a,b,'a'));assert.equal(b[0].hp,80);});
+test('miss and bounded rounds',()=>{const a=[{...hero(),acc:0}],b=[{...hero(),acc:0}];const r=fight(a,b,'miss');assert.equal(r.rounds,20);assert.deepEqual(r.damage,[0,0]);});
+test('bracket odd players, all unique ranks, reproducible',()=>{const p=Array.from({length:7},(_,i)=>({uid:'u'+i,team:[hero(100+i,80+i)]}));const r=bracket(p,'seed');assert.equal(r.ranking.length,7);assert.deepEqual(r.ranking.map(x=>x.rank),[1,2,3,4,5,6,7]);assert.equal(new Set(r.ranking.map(x=>x.uid)).size,7);assert.equal(r.history.filter(x=>x.b).length,6);assert.deepEqual(r,bracket(p,'seed'));assert.deepEqual(bracket([],'seed').ranking,[]);});
+test('boss ranking tie and zero damage',()=>{assert.deepEqual(bossRanking([{uid:'b',damage:10},{uid:'a',damage:10},{uid:'c',damage:0}]).map(x=>x.uid),['a','b']);});
+test('season ranking combines events, points and ties stable',()=>{const e=[{ranking:[{uid:'a',rank:1},{uid:'b',rank:2}]},{ranking:[{uid:'b',rank:1}]}];assert.deepEqual(seasonRanking(e),[{uid:'b',points:199,events:2,rank:1},{uid:'a',points:100,events:1,rank:2}]);});

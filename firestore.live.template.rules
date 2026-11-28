@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function own(uid) { return signed() && request.auth.uid == uid; }
+    function admin() { return signed() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function ctl(uid) { return /databases/$(database)/documents/account_ctl/$(uid); }
+    function unlocked(uid) { return !exists(ctl(uid)) || get(ctl(uid)).data.get('locked', false) != true; }
+    function epoch(uid) { return request.resource.data.get('ep', 0) == (exists(ctl(uid)) ? get(ctl(uid)).data.get('epoch', 0) : 0); }
+    function tester() { return signed() && (admin() || exists(/databases/$(database)/documents/testers/$(request.auth.uid))) && unlocked(request.auth.uid); }
+    match /admins/{uid} { allow get: if own(uid); allow write: if false; }
+    match /testers/{uid} { allow get: if own(uid) || admin(); allow list, write: if admin(); }
+    match /account_ctl/{uid} { allow get: if own(uid) || admin(); allow list, write: if admin(); }
+    match /game_config/{id} { allow read: if true; allow write: if admin(); }
+    match /topup/{uid} { allow read: if own(uid) || admin(); allow write: if false; }
+    match /txns/{id} { allow read: if admin(); allow write: if false; }
+    match /topup_cfg/{id} { allow read: if signed(); allow write: if admin(); }
+    // FAIL-CLOSED TEMPLATE. Do not deploy to current client until server migration is complete.
+    // Trusted Admin SDK / service account performs gameplay mutations.
+    match /saves/{uid} { allow get: if own(uid) || admin(); allow list: if admin(); allow write: if false; }
+    match /sessions/{uid} { allow get: if own(uid) || admin(); allow list: if admin(); allow write: if false; }
+    match /save_history/{uid}/snaps/{id} { allow read: if admin(); allow write: if false; }
+    match /pvp_players/{uid} { allow read: if signed() && unlocked(request.auth.uid); allow write: if false; }
+    match /guilds/{gid} { allow read: if signed() && unlocked(request.auth.uid); allow write: if false; }
+    match /mh_td_scores/{id} { allow read: if signed() && unlocked(request.auth.uid); allow write: if false; }
+    match /gift_codes/{code} { allow read, write: if admin(); match /redeemed/{uid} { allow read: if own(uid) || admin(); allow write: if false; } }
+    match /mail_inbox/{uid}/msgs/{id} { allow read: if own(uid) || admin(); allow create, delete: if admin(); allow update: if false; }
+    match /orders/{id} { allow read: if admin() || (signed() && resource.data.uid == request.auth.uid); allow write: if false; }
+    match /chat_messages/{id} { allow read: if signed() && unlocked(request.auth.uid); allow write: if false; }
+    match /world_boss/{id} { allow read: if signed(); allow write: if false; }
+    match /tournament_seasons/{id} { allow read: if signed(); allow write: if false; }
+    match /guild_boss_scores/{id} { allow read: if signed(); allow write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

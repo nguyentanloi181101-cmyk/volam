@@ -1,0 +1,316 @@
+{
+  "basis": "hero-data(5).js + loader game.js dot31 + hero-binary-sw.js dot26; danh muc, khong kiem tra bytes",
+  "rows": [
+    {
+      "name": "Tà Đế",
+      "slug": "ta-de",
+      "n": 10,
+      "missing": []
+    },
+    {
+      "name": "Hằng Nga",
+      "slug": "hang-nga",
+      "n": 4,
+      "missing": []
+    },
+    {
+      "name": "Độc Cô Cầu Bại",
+      "slug": "doc-co-cau-bai",
+      "n": 6,
+      "missing": [
+        [
+          "dcSword",
+          "doc-co-sword.webp?v=60"
+        ]
+      ]
+    },
+    {
+      "name": "Trương Tam Phong",
+      "slug": "truong-tam-phong",
+      "n": 7,
+      "missing": []
+    },
+    {
+      "name": "Âu Cơ",
+      "slug": "au-co",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Hoa Mãn Lâu",
+      "slug": "hoa-man-lau",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Phạm Dao",
+      "slug": "pham-dao",
+      "n": 3,
+      "missing": []
+    },
+    {
+      "name": "Thủy Long",
+      "slug": "thuy-long",
+      "n": 3,
+      "missing": [
+        [
+          "body",
+          "thuy-long-body.webp"
+        ]
+      ]
+    },
+    {
+      "name": "Đông Phương Cô Nương",
+      "slug": "dong-phuong-co-nuong",
+      "n": 7,
+      "missing": []
+    },
+    {
+      "name": "Tiểu Yêu",
+      "slug": "tieu-yeu",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Vô Nhai Tử",
+      "slug": "vo-nhai-tu",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Đoàn Dự",
+      "slug": "doan-du",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Bắc Cái",
+      "slug": "bac-cai",
+      "n": 4,
+      "missing": []
+    },
+    {
+      "name": "Đông Tà",
+      "slug": "dong-ta",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Tây Độc",
+      "slug": "tay-doc",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Nam Đế",
+      "slug": "nam-de",
+      "n": 4,
+      "missing": []
+    },
+    {
+      "name": "Vương Trùng Dương",
+      "slug": "vuong-trung-duong",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Ma Tôn",
+      "slug": "ma-ton",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Triệu Mẫn",
+      "slug": "trieu-man",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Mộc Quế Anh",
+      "slug": "moc-que-anh",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Thần Hộ Rừng",
+      "slug": "than-ho-rung",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Bạch Cầm",
+      "slug": "bach-cam",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Lục Tiểu Phụng",
+      "slug": "luc-tieu-phung",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Tây Môn Xuy Tuyết",
+      "slug": "tay-mon-xuy-tuyet",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Phong Thanh Dương",
+      "slug": "phong-thanh-duong",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Dương Quá",
+      "slug": "duong-qua",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Đông Phương Bất Bại",
+      "slug": "dong-phuong-bat-bai",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Tiểu Long Nữ",
+      "slug": "tieu-long-nu",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Thiết Phiến",
+      "slug": "thiet-phien",
+      "n": 7,
+      "missing": [
+        [
+          "tpIdle",
+          "thiet-phien-idle.webp?v=1"
+        ],
+        [
+          "tpAtk",
+          "thiet-phien-attack.webp?v=1"
+        ]
+      ]
+    },
+    {
+      "name": "Dương Tiễn",
+      "slug": "duong-tien",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Quan Âm",
+      "slug": "quan-am",
+      "n": 8,
+      "missing": [
+        [
+          "qyPond",
+          "quan-am-pond.webp?v=1"
+        ]
+      ]
+    },
+    {
+      "name": "Đường Tăng",
+      "slug": "duong-tang",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Linh Lung",
+      "slug": "linh-lung",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Tôn Ngộ Không",
+      "slug": "ngo-khong",
+      "n": 5,
+      "missing": [
+        [
+          "nkIdle",
+          "ton-ngo-khong-idle.webp?v=1"
+        ]
+      ]
+    },
+    {
+      "name": "Na Tra",
+      "slug": "na-tra",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Sa Tăng",
+      "slug": "sa-tang",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Bát Giới",
+      "slug": "bat-gioi",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Bạch Cốt Tinh",
+      "slug": "bach-cot-tinh",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Thái Thượng Lão Quân",
+      "slug": "thai-thuong-lao-quan",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Diêm La Vương",
+      "slug": "diem-la-vuong",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Linda",
+      "slug": "linda",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Lính Đánh Thuê",
+      "slug": "linh-danh-thue",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Thủy Tinh",
+      "slug": "thuy-tinh",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Sơn Tinh",
+      "slug": "son-tinh",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Hải Công Chúa",
+      "slug": "hai-cong-chua",
+      "n": 5,
+      "missing": []
+    },
+    {
+      "name": "Tuyết Đế",
+      "slug": "tuyet-de",
+      "n": 6,
+      "missing": []
+    },
+    {
+      "name": "Hỏa Đế",
+      "slug": "hoa-de",
+      "n": 6,
+      "missing": []
+    }
+  ]
+}
