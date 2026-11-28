@@ -9258,7 +9258,7 @@ async function mailClaimInbox(id) {
     mhClaimFlight=true;clearTimeout(clTimer);clTimer=null;
     const expectedT=clLocalT(),sid=clSidGet();
     _lsSet.call(localStorage,mhClaimKey(uid),id);marked=true;
-    await firebase.app().functions('us-central1').httpsCallable('claimInbox')({id,sid,expectedT});
+    await mhPhoneCallable(firebase.app(), 'claimInbox')({id,sid,expectedT});
   }catch(e){if(!marked){mhClaimFlight=false;mailInboxBusy=false;clGate(false);scToast('Chưa nhận được thư: '+(e.message||'Lỗi kết nối'));return;}alert('Chưa xác nhận được kết quả nhận thư. Game sẽ đồng bộ lại; nếu thư chưa nhận, hãy thử lại.');}
   // Even after an ambiguous network response, fetch the authoritative save on next startup.
   clWiping=true;clearTimeout(clTimer);clTimer=null;location.reload();
@@ -9464,7 +9464,7 @@ async function gcRedeem() {
   gcBusy=true; const uid=clUser.uid;
   try {
     await mh12Functions();
-    const result=await firebase.app().functions('us-central1').httpsCallable('redeemGiftCode')({code,sid:clSidGet()});
+    const result=await mhPhoneCallable(firebase.app(), 'redeemGiftCode')({code,sid:clSidGet()});
     if(!clUser || clUser.uid!==uid) return;
     inp.value=''; closeGiftCode(); await mailInboxFetch();
     scToast(result.data.already ? 'Mã đã đổi trước đó. Kiểm tra Hộp Thư.' : 'Đổi mã thành công. Quà đã gửi vào Hộp Thư!');
@@ -9714,30 +9714,24 @@ async function clLogout() {
   location.reload();
 }
 
-// SPARK CLOSED TEST: save directly through Firestore; no callable or billing required.
-// The transaction and matching rules protect ownership/version/epoch, not item values.
+// ANDROID CLOSED TEST: use the authenticated backend, not direct Firestore writes.
 function clSaveError(code, message) { const e = new Error(message); e.code = code; return e; }
-async function clWriteSpark(uid, sid, ep, base, data) {
+async function clWritePhone(uid, sid, ep, base, data) {
   if (!sid || sid.length > 100 || !Number.isSafeInteger(ep) || ep < 0 || (base && base.ep !== ep)) throw clSaveError('save-conflict', 'Phiên bản hoặc phiên đăng nhập không hợp lệ.');
   if (new TextEncoder().encode(JSON.stringify(data)).length > 750000) throw clSaveError('save-too-large', 'Bản lưu vượt 750 KB.');
-  const ref = clDb.collection('saves').doc(uid);
-  const ctl = clDb.collection('account_ctl').doc(uid);
-  const session = clDb.collection('sessions').doc(uid);
+  await mh12Functions();
+  if (!clUser || clUser.uid !== uid || clSidGet() !== sid || clWiping || clReloading || clLocked || clSaveConflict || clEp !== ep) throw clSaveError('save-session', 'Phiên lưu không còn hiệu lực.');
   const expectedT = base?.t ?? null;
-  return clDb.runTransaction(async tx => {
-    const [c, se, snap] = await Promise.all([tx.get(ctl), tx.get(session), tx.get(ref)]);
-    const control = c.data() || {};
-    if (control.locked === true) throw clSaveError('save-locked', 'Tài khoản đã bị khóa.');
-    if (se.data()?.sid !== sid) throw clSaveError('save-session', 'Phiên đăng nhập đã thay đổi.');
-    if ((control.epoch ?? 0) !== ep) throw clSaveError('save-conflict', 'Epoch đã thay đổi.');
-    if (!clUser || clUser.uid !== uid || clSidGet() !== sid || clWiping || clReloading || clLocked || clSaveConflict || clEp !== ep) throw clSaveError('save-session', 'Phiên lưu không còn hiệu lực.');
-    const current = snap.exists ? snap.data() : null;
-    if ((current?.t ?? null) !== expectedT || (current && (!Number.isSafeInteger(current.t) || (current.ep ?? 0) !== ep))) throw clSaveError('save-conflict', 'Bản lưu máy chủ đã thay đổi.');
-    const t = Math.max(Date.now(), (expectedT ?? 0) + 1);
-    if (!Number.isSafeInteger(t)) throw clSaveError('save-conflict', 'Phiên bản lưu không hợp lệ.');
-    tx.set(ref, {t, ep, data, sid, prevT:expectedT});
-    return t;
-  });
+  let result;
+  try { result = await mhPhoneCallable(firebase.app(), 'saveProgressTest')({sid, ep, expectedT, data}); }
+  catch (e) {
+    if (e?.code === 'functions/aborted') throw clSaveError('save-conflict', e.message);
+    if (e?.code === 'functions/permission-denied' || e?.code === 'functions/unauthenticated') throw clSaveError('save-session', e.message);
+    throw e;
+  }
+  const t = result?.data?.t;
+  if (!Number.isSafeInteger(t) || t <= (expectedT ?? 0)) throw clSaveError('functions/internal', 'Máy chủ không xác nhận phiên bản lưu hợp lệ.');
+  return t;
 }
 async function clPush() {
   clearTimeout(clTimer); clTimer = null;
@@ -9747,7 +9741,7 @@ async function clPush() {
   const data = svCollect().data;
   clSaveFlight = (async () => {
     try {
-      const t = await clWriteSpark(uid, sid, ep, base, data);
+      const t = await clWritePhone(uid, sid, ep, base, data);
       if (!clUser || clUser.uid !== uid || clWiping || clReloading || clLocked || clSidGet() !== sid || clEp !== ep) return false;
       mh12SetBase(uid,t,ep);
       clSaveRetry = 0;
@@ -14106,13 +14100,13 @@ window.mh6Open=async function(kind){
  for(const r of (e.ranking||[]).slice(0,50)){const p=document.createElement('div');p.textContent='#'+r.rank+' · '+r.uid+(r.damage===undefined?'':' · '+r.damage);box.append(p);}el.append(box);}
  }catch(e){if(el.isConnected)el.textContent='Không tải được sự kiện: '+e.message;}
 };
-window.mh6Join=async function(kind,id){if(mh6Busy||!clUser)return;mh6Busy=true;try{await mh12Functions();if(kind==='pk')await clPublishPvp();await firebase.app().functions('us-central1').httpsCallable('eventJoin')({kind,id,sid:clSidGet()});}catch(e){alert(e.message||'Không thể đăng ký');}finally{mh6Busy=false;mh6Open(kind);}};
+window.mh6Join=async function(kind,id){if(mh6Busy||!clUser)return;mh6Busy=true;try{await mh12Functions();if(kind==='pk')await clPublishPvp();await mhPhoneCallable(firebase.app(), 'eventJoin')({kind,id,sid:clSidGet()});}catch(e){alert(e.message||'Không thể đăng ký');}finally{mh6Busy=false;mh6Open(kind);}};
 
 function mh8Num(key,d,min,max,integer){const raw=cfgGet('mh8.'+key,d), n=typeof raw==='number'?raw:NaN;return Number.isFinite(n)&&n>=min&&n<=max&&(!integer||Number.isInteger(n))?n:d;}
 
 /* Đợt 15: chế độ server BASIC-V1 (thử nghiệm, không thay engine client). */
 let mh15Busy=false,mh15Seq=0;
-async function mh15Call(name,data){if(!clUser||!clDb)throw Error('Cần đăng nhập đám mây');await mh12Functions();return (await firebase.app().functions('us-central1').httpsCallable(name)({...data,sid:clSidGet()})).data;}
+async function mh15Call(name,data){if(!clUser||!clDb)throw Error('Cần đăng nhập đám mây');await mh12Functions();return (await mhPhoneCallable(firebase.app(), name)({...data,sid:clSidGet()})).data;}
 function mh15Box(title,sub){pvShow(pvHead(title,sub)+'<div id="mh15-body" style="padding:12px">Đang tải...</div>');return document.getElementById('mh15-body');}
 function mh15Line(el,t,tag='div'){const p=document.createElement(tag);p.textContent=t;p.style.margin='5px 0';el.appendChild(p);return p;}
 function mh15Button(el,t,fn){const b=document.createElement('button');b.className='btn-attack';b.style.margin='4px';b.textContent=t;b.onclick=fn;el.appendChild(b);return b;}
