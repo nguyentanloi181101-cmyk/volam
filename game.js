@@ -1542,6 +1542,7 @@ function ghTowerFinish(m, win, timeout) {   // pvp-battle.js gọi khi trận T�
     cfgOnApply(() => { SWEEP_N = Math.max(1, Math.min(100, Math.floor(cfgNum('misc.sweepN', 10)))); });
     const isCleared = (stage, battle) => stage < progress.maxStage || (stage === progress.maxStage && battle < progress.maxBattle);
     function sweepBattle(stage, battle) {
+      if (BLANK_START) return mhLegacyProgress8({op:"pveSweep",stage,battle});
       if (!isCleared(stage, battle)) return;
       const cost = SWEEP_N * STA_WAVES * STA_PER_WAVE;
       if (!staSpend(cost)) { alert('⚡ Không đủ thể lực để quét! Cần ' + cost + ' thể lực (có ' + staState.v + ').\nDùng Viên Thể Lực trong Túi đồ để hồi thêm.'); return; }
@@ -2896,6 +2897,7 @@ function addAccExp(n) {
       return `\n\n💊 Nhận ${n} Viên Thể Lực vào Túi đồ (có ${staState.pills} viên)!`;
     }
     function usePills(n) {
+      if (BLANK_START) return mhLegacyProgress8({op:"usePills",n});
       n = Math.min(n, staState.pills);
       if (n < 1) return;
       staTick();
@@ -11741,6 +11743,7 @@ function evGo(id) {
   if (ek !== 'daily' && ek !== 'once' && ek !== 'login') return scToast(e.name + ' — sắp ra mắt');
   const w = evWindow(e); if (w === 'wait') return scToast(e.name + ' — chưa mở (bắt đầu ' + new Date(e.from).toLocaleString('vi-VN') + ')'); if (w === 'end') return scToast(e.name + ' — đã kết thúc');
   if (ek === 'login') return openEvLogin(e);
+  if (BLANK_START) return mhLegacyProgress8({op:'eventClaim',id});
   const s = qsSt(); if (evClaimed(s, e)) return scToast(e.kind === 'once' ? 'Bạn đã nhận ' + e.name + ' rồi' : 'Hôm nay đã nhận ' + e.name);
   if (!rwList(e.gifts).length) return scToast(e.name + ' — chưa có quà');
   if (e.kind === 'once') s.evOnce[e.id] = 1; else { s.ev[e.id] = 1; if (e.id === 'free') s.free = 1; }
