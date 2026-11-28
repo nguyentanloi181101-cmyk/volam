@@ -1,6 +1,0 @@
-ĐỢT 30 — ĐỒ HỌA VÀ ĐO FPS
-Áp dụng sau đợt 29. Đóng game, giải nén ghi đè 4 file game vào thư mục chứa index.html, Ctrl+F5.
-Vào Cài Đặt > Đồ họa chiến đấu: Cao (mặc định, giữ hiệu ứng cũ), Trung bình (giảm bóng phụ), Thấp (giảm thêm ánh sáng phụ). Nạp tài nguyên đồng thời 3/2/1. Không giảm độ phân giải sprite, không thay animation hoặc logic sát thương.
-Bật Đo FPS để xem FPS gần đúng theo requestAnimationFrame, ms trung bình, P95 ms và tỷ lệ khung >25 ms trong mỗi cửa sổ đo. Tự dừng khi thoát trận hoặc ẩn tab; tắt mặc định. Đây là nhịp callback trình duyệt, không phải phép đo GPU trực tiếp.
-Kiểm thử: node test-battle-quality.cjs (15 bài mock UI + tích hợp tĩnh). Chưa thử game trên trình duyệt/Android thật. Không đổi worker BIN, game.js, server, save hoặc tài nguyên.
-APK: đóng gói lại web assets nếu đang chạy bản APK.

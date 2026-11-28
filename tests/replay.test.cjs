@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'..','game.js'),'utf8');
 const chunk=source.slice(source.indexOf('let mh13Capture=null;'),source.indexOf('function mh4SaveReport('));
 const c=vm.createContext({heroById:id=>({name:'Hero '+id}),TextEncoder});
 vm.runInContext(chunk+'\nthis.api={mh13StartData,mh13Append,mh13Trim,mh13Valid};',c);

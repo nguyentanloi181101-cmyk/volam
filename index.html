@@ -27,7 +27,7 @@
 (function(){if(location.hostname==='appassets.androidplatform.net'||!('serviceWorker' in navigator)||!window.isSecureContext)return;
  const sw=navigator.serviceWorker;let reloaded=false;
  sw.addEventListener('controllerchange',function(){if(!reloaded){reloaded=true;location.reload();}});
- sw.register('./hero-binary-sw.js?v=20261128bg5',{scope:'./',updateViaCache:'none'}).catch(function(e){console.warn('HBN1 fallback:',e);});
+ sw.register('./hero-binary-sw.js?v=20261128d33',{scope:'./',updateViaCache:'none'}).catch(function(e){console.warn('HBN1 fallback:',e);});
 })();</script>
   <link rel="stylesheet" href="battle-quality.css?v=20261128d30">
 </head>
@@ -450,8 +450,8 @@
   <script src="heros/hero-data.js?v=202611281401"></script>   <!-- dữ liệu 18 tướng -->
   <script src="cong-phap-data.js?v=2"></script>
   <script src="battle-quality.js?v=20261128d30"></script>
-  <script src="hero-perf.js?v=20261128d31"></script>
-  <script src="game.js?v=20261128d31"></script>
+  <script src="hero-perf.js?v=20261128d33"></script>
+  <script src="game.js?v=20261128d32"></script>
   <script src="demo.js?v=20261128bg2"></script>   <!-- DEMO tướng: idle / đánh thường / ulti -->   <!-- TOÀN BỘ JS game gộp 1 file (xem banner === trong file) -->
 </body>
 </html>

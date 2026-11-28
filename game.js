@@ -586,6 +586,7 @@ window.GP = (function () {
   // không phụ thuộc nhánh thêm tướng dự phòng. Giữ nguyên chỉ số/Công Pháp.
   { const dq = META.find(m => m.id === 73649);
     if (dq) {
+      if (!dq.audio) dq.audio = 'duong-qua-ult.mp3';
       dq.sprites = Object.assign({}, dq.sprites, {
         DQCast: { src: 'duong-qua-ult.webp?v=20261128dq2', cw: 512, ch: 512, n: 16, face: 'R' },
         DQTornado: { src: 'duong-qua-tornado.webp?v=20261128dq2', cw: 320, ch: 320, n: 20 }
@@ -594,6 +595,17 @@ window.GP = (function () {
   }
   { const td = META.find(m => m.slug === 'ta-de'); if (td && td.sprites) { td.sprites = Object.assign({}, td.sprites); delete td.sprites.tdeTele; } }
   { const m7 = META.find(m => m.id === 7); if (m7) m7.name = 'Phạm Dao'; }   // id 7 = Phạm Dao (thay Kiều Phong) — chống dữ liệu cũ còn tên Kiều Phong
+  // DOT32: use actual asset bytes present in HBN1, never request retired sheets.
+  { const bySlug = s => META.find(m => m.slug === s);
+    const tp = bySlug('thiet-phien'); if (tp) { tp.sprites = Object.assign({}, tp.sprites); delete tp.sprites.tpAtk; tp.sprites.tpIdle = { src:'thiet-phien-body.webp?v=1', cw:259, ch:256, n:1, staticFallback:true }; }
+    const nk = bySlug('ngo-khong'); if (nk) { nk.sprites = Object.assign({}, nk.sprites); nk.sprites.nkIdle = { src:'ton-ngo-khong-body.webp?v=1', cw:301, ch:300, n:1, staticFallback:true }; nk.sprites.nkUlt = Object.assign({}, nk.sprites.nkUlt, {cw:307,ch:256,n:20}); }
+    const qa = bySlug('quan-am'); if (qa) { qa.sprites = Object.assign({}, qa.sprites); qa.sprites.qyPond = Object.assign({}, qa.sprites.qyLotus, {src:'quan-am-lotus.webp?v=1',cw:307.2,ch:256,n:20}); }
+    const dc = bySlug('doc-co-cau-bai'); if (dc) { dc.sprites = Object.assign({}, dc.sprites); delete dc.sprites.dcSword; }
+    // Real sheet dimensions measured from HBN1, keep intended frame counts and facing.
+    const td = bySlug('ta-de'); if (td && td.sprites?.tdeIdle) Object.assign(td.sprites.tdeIdle,{cw:315,ch:311,n:16});
+    const dy = bySlug('duong-tien'); if (dy) { if(dy.sprites?.dyIdle) Object.assign(dy.sprites.dyIdle,{cw:307,ch:256,n:20}); if(dy.sprites?.dyUlt) Object.assign(dy.sprites.dyUlt,{cw:350,ch:300,n:25}); }
+    const hm = bySlug('hoa-man-lau'); if(hm && hm.sprites?.hmlFan) Object.assign(hm.sprites.hmlFan,{cw:1536,ch:1024,n:1});
+  }
   const T = { combat: {}, tia: {}, startProg: {}, border: {}, ultName: {}, role: {}, sound: {}, seq: {}, seqIdle: {}, skill: {}, ultFn: {} };
   META.forEach(m => {
     const id = m.id;
@@ -2128,16 +2140,19 @@ function seqIdleHTML(id, hb, side) {   // ưu tiên rig xương (JSON) nếu tư
   const rg = heroRigOf(id);
   return rg ? heroRigIdleHTML(id, hb, side, rg) : seqIdleHTMLSeq(id, hb, side);
 }
+function rigPlaceholderAttr(s) { return s && s.staticFallback ? ' data-rig-placeholder="1"' : ''; }
+function rigPlaceholderStyle(s) { return s && s.staticFallback ? 'background:url(' + s.src + ') center bottom/contain no-repeat;' : ''; }
 function heroRigIdleHTML(id, hb, side, rg) {   // cùng hình học với dáng chuỗi ảnh (cùng .hero-seq, cùng margin) → mọi chỗ căn chân / ẩn khi ulti / hào quang phù vẫn chạy
   const h = Math.round(rg.h), w = Math.round(h * (rg.ar || 1)), lift = h - ((hb && hb.bodyH) || 76) - Math.round((rg.drop || 0) * h);
   ttRigLoad(rg.slug); ttRigKick();
+  const fallback = SEQ[SEQ_IDLE[id].sheet];
   return '<div class="hero-seq hero-rig" data-hid="' + id + '" data-side="' + side + '" style="width:' + w + 'px;height:' + h + 'px;margin:' + (-lift) + 'px 0 0 ' + (-w / 2) + 'px;' + (seqFlip({ face: rg.face }, side) ? 'transform:scaleX(-1);' : '') + 'animation:none">' +
-    '<canvas data-rig="' + rg.slug + '" data-hero="' + id + '" style="display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;pointer-events:none"></canvas></div>';
+    '<canvas data-rig="' + rg.slug + '" data-hero="' + id + '"' + rigPlaceholderAttr(fallback) + ' style="display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;pointer-events:none;' + rigPlaceholderStyle(fallback) + '"></canvas></div>';
 }
 function seqIdleHTMLSeq(id, hb, side) {
   const c = SEQ_IDLE[id]; if (!c) return '';
-  const s = SEQ[c.sheet], h = c.h, w = Math.round(h * s.cw / s.ch), lift = h - ((hb && hb.bodyH) || 76) - Math.round((s.drop || 0) * h);
-  return '<div class="hero-seq" style="width:' + w + 'px;height:' + h + 'px;margin:' + (-lift) + 'px 0 0 ' + (-w / 2) + 'px;' + (seqFlip(s, side) ? 'transform:scaleX(-1);' : '') + 'background-image:url(' + s.src + ');background-size:' + (w * s.n) + 'px ' + h + 'px;--end:' + (-w * s.n) + 'px;--ms:' + c.ms + 'ms;animation:seqRun ' + c.ms + 'ms steps(' + s.n + ') infinite"></div>';
+  const s = SEQ[c.sheet], h = s.staticFallback && HERO_RIG[id] ? HERO_RIG[id].h : c.h, w = Math.round(h * s.cw / s.ch), lift = h - ((hb && hb.bodyH) || 76) - Math.round((s.drop || 0) * h);
+  return '<div class="hero-seq" style="width:' + w + 'px;height:' + h + 'px;margin:' + (-lift) + 'px 0 0 ' + (-w / 2) + 'px;' + (seqFlip(s, side) ? 'transform:scaleX(-1);' : '') + 'background-image:url(' + s.src + ');background-size:' + (w * s.n) + 'px ' + h + 'px;--end:' + (-w * s.n) + 'px;--ms:' + c.ms + 'ms;animation:' + (s.staticFallback ? 'none' : 'seqRun ' + c.ms + 'ms steps(' + s.n + ') infinite') + '"></div>';
 }
 // Phần tử hiển thị chuỗi khung, rộng w px. d.show(i) = dừng ở khung i; d.loop(ms) = lặp liên tục.
 function seqEl(s, w) {
@@ -2167,12 +2182,12 @@ function seqAvatarHTML(id, w, extraStyle) {   // ưu tiên rig xương (JSON) n�
   if (!rg || !c) return seqAvatarSeqHTML(id, w, extraStyle);
   const s = SEQ[c.sheet]; ttRigLoad(rg.slug); ttRigKick();
   return '<div class="seq-av hero-rig-av" data-hid="' + id + '" data-w="' + w + '" data-ex="' + encodeURIComponent(extraStyle || '') + '" style="width:' + (typeof w === 'number' ? w + 'px' : w) + ';aspect-ratio:' + s.cw + '/' + s.ch + ';animation:none;' + (extraStyle || '') + '">' +
-    '<canvas data-rig="' + rg.slug + '" data-hero="' + id + '" style="display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;pointer-events:none"></canvas></div>';
+    '<canvas data-rig="' + rg.slug + '" data-hero="' + id + '"' + rigPlaceholderAttr(s) + ' style="display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;pointer-events:none;' + rigPlaceholderStyle(s) + '"></canvas></div>';
 }
 function seqAvatarSeqHTML(id, w, extraStyle) {
   const c = SEQ_IDLE[id]; if (!c) return '';
   const s = SEQ[c.sheet];
-  return '<div class="seq-av" style="width:' + (typeof w === 'number' ? w + 'px' : w) + ';aspect-ratio:' + s.cw + '/' + s.ch + ';background-image:url(' + s.src + ');background-size:' + (s.n * 100) + '% 100%;--ms:' + c.ms + 'ms;--stp:' + (s.n - 1) + ';' + (extraStyle || '') + '"></div>';
+  return '<div class="seq-av" style="width:' + (typeof w === 'number' ? w + 'px' : w) + ';aspect-ratio:' + s.cw + '/' + s.ch + ';background-image:url(' + s.src + ');background-size:' + (s.n * 100) + '% 100%;--ms:' + c.ms + 'ms;--stp:' + Math.max(1, s.n - 1) + ';' + (s.staticFallback ? 'animation:none;' : '') + (extraStyle || '') + '"></div>';
 }
 
 ;
@@ -3909,19 +3924,10 @@ function addAccExp(n) {
     }
 
     // u lao tới mục tiêu, đánh `hits` đòn, rồi quay về
-    // Thiết Phiến (id 23): lúc đánh thường phát chuỗi 20 khung "đánh thường" (SEQ.tpAtk) phủ lên tướng, trải đều trong suốt nhịp đánh
-    function tpAttackFx(u, hits, tok) {
-      if (u.id !== 23 || !SEQ.tpAtk || !SEQ_IDLE[23] || !u.el) return null;
-      try {
-        const ov = seqOverlay(u, SEQ.tpAtk, Math.round(SEQ.tpAtk.cw * SEQ_IDLE[23].h / SEQ.tpIdle.ch)), tm = [], dur = 460 + 150 * hits;
-        for (let i = 0; i < SEQ.tpAtk.n; i++) tm.push(setTimeout(() => { if (tok === battleToken) ov.show(i); }, seqT(dur * i / SEQ.tpAtk.n)));
-        return { end() { tm.forEach(clearTimeout); ov.end(); } };
-      } catch (e) { return null; }
-    }
     async function attack(u, foes, hits, dmg, tok, ultHit) {
       if (u.id === 91763) return tlnAttack(u, foes, hits, dmg, tok, ultHit);
       if (u.id === 58372) return dpbbAttack(u, foes, hits, dmg, tok, ultHit);
-      const fx = u.id === 73649 ? dqAttackFx(u, hits, tok) : tpAttackFx(u, hits, tok);   // Thủy Long đã bỏ hiệu ứng đánh thường
+      const fx = u.id === 73649 ? dqAttackFx(u, hits, tok) : null;   // Thủy Long đã bỏ hiệu ứng đánh thường
       try { return await attackBase(u, foes, hits, dmg, tok, ultHit); } finally { if (fx) fx.end(); }
     }
     async function attackBase(u, foes, hits, dmg, tok, ultHit) {
@@ -3939,7 +3945,7 @@ function addAccExp(n) {
       for (let k = 0; k < hits; k++) {
         if (!t.alive) t = pickTarget(foes);
         if (!t) break;
-        if (!strike(u, t, dmg)) floatText(t, 'NÉ'); else if (ultHit) rageOnHit(u);   // Chuẩn phải ≥ Né + 200 mới trúng
+        if (!strike(u, t, dmg)) floatText(t, 'NÉ'); else { if (ultHit) rageOnHit(u); if (u.id === 23) { const box = document.getElementById('bf-units'); if (box) battleFxPool.take(box, 'bf-wave', t.x, t.y, '#9ce9ff', 260); } }   // visual only; unchanged hit/rage
         await sleep(150); if (tok !== battleToken) return;
       }
       animations.push(u.el.animate([{ transform: go }, { transform: base }], { duration: 220, fill: 'forwards' }));
@@ -4860,7 +4866,7 @@ async function taDeUlt(u, tok) {
 /* === doc-co-cau-bai === */
 /* ĐỘC CÔ CẦU BẠI (id 3): tuyệt kỹ Độc Cô Cửu Kiếm
    Đứng im 1 chỗ (SEQ.dcIdle) → tung chiêu: từ dưới đất nhảy vọt lên cao (SEQ.dcCast) + trận pháp tím dưới chân
-   → 3 thanh kiếm (DUCO_TWISTERS) rơi THẲNG ĐỨNG từ trên trời xuống 3 địch (SEQ.dcSword, 20 khung, phóng to khi cắm)
+   → 3 thanh kiếm (DUCO_TWISTERS) rơi THẲNG ĐỨNG từ trên trời xuống 3 địch (ảnh kiếm tím hiện có, phóng to khi cắm)
    → mỗi kiếm gây HL × Công lên 1 địch • địch trúng kiếm giảm DUCO_SPD_DOWN Tốc • cả đội ta tăng DUCO_SPD_UP Tốc (DUCO_TURNS hiệp)
    Tham số chỉnh ở admin.html → tab "Chiêu thức & chiến đấu" → Độc Cô Cầu Bại. */
 
@@ -7509,7 +7515,7 @@ async function linhDanhThueUlt(u, tok) {
 GP.add(NK_STAFF_IMG, 2);
 const NK_STAFF_ROT = 0;   // độ xoay thêm cho ảnh gậy (0 = giữ nguyên; ảnh gậy nằm ngang thì thử 90 hoặc -90; nghiêng bao nhiêu thì xoay ngược lại bấy nhiêu)
 // cw/ch của chuỗi khung = kích thước ảnh thật / số khung (n) → khỏi phải đo tay
-['nkIdle', 'nkUlt'].forEach(k => { const s = SEQ[k]; if (!s) return; const im = new Image(); im.onload = () => { if (im.naturalWidth && s.n) { s.cw = im.naturalWidth / s.n; s.ch = im.naturalHeight; } }; im.src = s.src; });
+// DOT32: NK body 301x300 and Ulti 6140x256 / 20 verified from BIN; no startup probe.
     async function ngoKhongUlt(u, tok) {
   // Công Pháp: chụp tham số của người tung chiêu, an toàn qua await/timer.
   const NK_ATK_UP=cpParam(u,'NK_ATK_UP',window.NK_ATK_UP);
@@ -7618,7 +7624,7 @@ const NK_STAFF_ROT = 0;   // độ xoay thêm cho ảnh gậy (0 = giữ nguyên
       // Đài sen nước dưới chân Quan Âm
       const PW = Math.round(Math.max(110, Math.min(W * 0.28, 170))), pond = g.mk('bf-seq-fx', '', u.x, u.y + 3);
       pond.style.width = PW + 'px'; pond.style.height = Math.round(PW * SP.ch / SP.cw) + 'px'; pond.style.transform = 'translate(-50%,-70%)'; pond.style.zIndex = 97; pond.style.opacity = '0'; pond.style.transition = 'opacity .25s';
-      const pe = seqEl(SP, PW); pond.appendChild(pe);
+      const pe = seqEl(SP, PW); pe.style.transform = 'scaleY(.58)'; pe.style.transformOrigin = 'center bottom'; pond.appendChild(pe);
       // Hoa sen xanh trên từng đồng đội
       const LW = Math.round(Math.max(110, Math.min(W * 0.24, 165)));
       const blooms = as0.map(a => {
@@ -10727,7 +10733,8 @@ function ttRigRender(r, t) {
 }
 function ttRigFrame(now) {
   ttRigLoop.raf = 0;
-  if (document.hidden || (ttRigLoop.scanAt != null && now - ttRigLoop.scanAt < 1000 / TT_RIG_FPS - 3)) {
+  if (document.hidden) return;
+  if (ttRigLoop.scanAt != null && now - ttRigLoop.scanAt < 1000 / TT_RIG_FPS - 3) {
     ttRigLoop.raf = requestAnimationFrame(ttRigFrame); return;
   }
   ttRigLoop.scanAt = now;
@@ -10736,19 +10743,21 @@ function ttRigFrame(now) {
   ttRigLoop.empty = 0;
   if (!document.hidden) {
     const by = {};
-    cs.forEach(c => { if (c.offsetParent !== null || c.getClientRects().length) (by[c.dataset.rig] = by[c.dataset.rig] || []).push(c); });
+    cs.forEach(c => { if (c.parentElement?.style.visibility === 'hidden' || c.style.visibility === 'hidden') return; if (c.offsetParent !== null || c.getClientRects().length) (by[c.dataset.rig] = by[c.dataset.rig] || []).push(c); });
     Object.keys(by).forEach(sl => {
       const r = ttRigs[sl]; if (!r || r.st !== 2 || now - r.last < 1000 / TT_RIG_FPS - 3) return;
       r.last = now; ttRigRender(r, now / 1000);
       const mw = r.master.width, mh = r.master.height;
-      by[sl].forEach(c => { if (c.width !== mw || c.height !== mh) { c.width = mw; c.height = mh; } const g = c.getContext('2d'); g.clearRect(0, 0, mw, mh); g.drawImage(r.master, 0, 0); });
+      by[sl].forEach(c => { if (c.width !== mw || c.height !== mh) { c.width = mw; c.height = mh; } const g = c.getContext('2d'); g.clearRect(0, 0, mw, mh); g.drawImage(r.master, 0, 0); if (c.dataset.rigPlaceholder) { c.style.background = 'none'; delete c.dataset.rigPlaceholder; } });
     });
   }
   ttRigLoop.raf = requestAnimationFrame(ttRigFrame);
 }
-function ttRigKick() { ttRigLoop.empty = 0; if (!ttRigLoop.raf) ttRigLoop.raf = requestAnimationFrame(ttRigFrame); }
+function ttRigKick() { ttRigLoop.empty = 0; if (!document.hidden && !ttRigLoop.raf) ttRigLoop.raf = requestAnimationFrame(ttRigFrame); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if(ttRigLoop.raf) cancelAnimationFrame(ttRigLoop.raf); ttRigLoop.raf = 0; } else if(document.querySelector('canvas[data-rig]')) ttRigKick(); });
 function ttRigFallback(sl) {   // thần thú này không có rig / rig lỗi: đổi mọi canvas đang có về ảnh chuỗi khung / ảnh tĩnh cũ
   document.querySelectorAll('canvas[data-rig="' + sl + '"]').forEach(c => {
+    if (c.dataset.hero && c.dataset.rigPlaceholder) { delete c.dataset.rig; return; } // keep same canvas and static body; no overlay race
     if (c.dataset.hero) {   // canvas của TƯỚNG: thay cả khung bằng dáng đứng chuỗi ảnh cũ (seqIdleHTMLSeq / seqAvatarSeqHTML)
       try {
         const id = +c.dataset.hero, box = c.parentElement, t = document.createElement('template');

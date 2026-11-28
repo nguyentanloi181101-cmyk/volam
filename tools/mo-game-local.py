@@ -61,7 +61,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not data:break
             outputfile.write(data);self.remaining-=len(data)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--root',default=str(Path(__file__).resolve().parent));p.add_argument('--port',type=int,default=8765);p.add_argument('--no-browser',action='store_true');args=p.parse_args();os.chdir(args.root)
+    p=argparse.ArgumentParser();p.add_argument('--root',default=str(Path(__file__).resolve().parent.parent));p.add_argument('--port',type=int,default=8765);p.add_argument('--no-browser',action='store_true');args=p.parse_args();os.chdir(args.root)
     if not Path('index.html').is_file():raise SystemExit('Missing index.html; choose game folder')
     if not Path('asset-bin/native-index.json').is_file(): print('WARNING: BIN index missing; original images only.')
     server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler);url=f'http://127.0.0.1:{args.port}/index.html';print(url,flush=True)

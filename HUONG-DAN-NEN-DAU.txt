@@ -1,9 +1,0 @@
-ĐỢT 26 – THÊM 3 NỀN ĐẤU (cần bản đợt 25)
-1. Đóng game và máy chủ local, sao lưu thư mục game.
-2. Giải nén toàn bộ ZIP vào thư mục game, chọn ghi đè.
-3. Chạy xoa-nen-dau-cu.cmd để dọn nền và BIN cũ (giữ nguyên 5 nền mới).
-4. Mở lại game, Ctrl+F5. Demo: Nền 1/5 đến 5/5.
-
-Giữ 2 nền đợt 25 (trăng vàng, trăng lam), thêm Huyết Nguyệt, Thanh Nguyệt, Kim Long. Không đổi kích thước ảnh gốc; 3 ảnh mới WebP quality 93. BIN mới chứa cả 5 nền; 3 WebP mới rời dự phòng, 2 WebP cũ giữ nguyên từ đợt 25. Danh mục web, native và service worker đồng bộ. Giữ nguyên CSS, vị trí đội hình, mây thần thú, server và dữ liệu người chơi.
-APK: cập nhật file trong ZIP (trừ hướng dẫn và cmd) vào gốc assets web sau đợt 25, bỏ BIN nền phiên bản cũ rồi build lại. Không xóa BIN root (mây thần thú).
-Chưa kiểm thử trực tiếp trên thiết bị.
