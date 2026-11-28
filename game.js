@@ -9366,15 +9366,33 @@ setTimeout(mailInboxFetch, 4000); setTimeout(mailInboxFetch, 12000);   // sau kh
         <div class="gs-act" style="justify-content:center;gap:10px;margin:8px 0 0"><button onclick="document.getElementById('bag-sell').style.display='none'">Hủy</button><button onclick="bagSellDo()">Đồng ý</button></div></div>`;
       m.style.display = 'flex'; setTimeout(() => { const i = document.getElementById('bag-pass'); if (i) i.focus(); }, 50);
     }
-    function bagSellDo() {
-      const c = bagCur(); if (!c) return;
-      if (document.getElementById('bag-pass').value !== BAG_SELL_PASS) return (typeof scToast === 'function' ? scToast('Sai mật khẩu bán') : alert('Sai mật khẩu bán'));
+    let mhLegacySaleBusy = false;
+    async function bagSellDo() {
+      const c = bagCur(); if (!c || mhLegacySaleBusy || mhClaimFlight || mailInboxBusy) return;
+      if (document.getElementById('bag-pass').value !== BAG_SELL_PASS) return scToast('Sai mật khẩu bán');
       const n = Math.min(bagQty, c.qty);
-      if (c.use === 'pill') { staState.pills -= n; staSave(); }
-      else if (c.use === 'gd') { const s = gdSt(); s.kho[c.name].qty -= n; gdSave(s); }
-      else return;
-      silver += c.price * n; resSave(); document.getElementById('bag-sell').style.display = 'none'; bagQty = 1; renderBag();
-      if (typeof scToast === 'function') scToast(`Đã bán ${n} ${c.name}, +${fmtN(c.price * n)} bạc`);
+      if (!['pill','gd'].includes(c.use) || !Number.isSafeInteger(n) || n < 1 || !c.price) return;
+      if (!clUser || !clDb || clReady !== clUser.uid || clOwner() !== clUser.uid || mhClaimPending(clUser.uid) || clLocked || clSaveConflict || clWiping || clReloading) return scToast('Hãy đồng bộ tài khoản trước khi bán');
+      const uid = clUser.uid; mhLegacySaleBusy = true; mailInboxBusy = true;
+      let marked = false;
+      clGate(true,'Đang xác nhận giao dịch bán...');
+      try {
+        if (typeof mhStopChain === 'function') mhStopChain();
+        await mh12Functions();
+        if (!await clPush() || clDirty || !clUser || clUser.uid !== uid || clLocked || clSaveConflict || clWiping || clReloading) throw Error('Chưa lưu được tiến trình');
+        const expectedT = mh12Base(uid)?.t, ep = clEp, sid = clSidGet();
+        if (!Number.isSafeInteger(expectedT) || !sid) throw Error('Chưa đồng bộ phiên lưu');
+        mhClaimFlight = true; clearTimeout(clTimer); clTimer = null;
+        const requestId = mh20NewId();
+        _lsSet.call(localStorage,mhClaimKey(uid),'bag:'+requestId); marked = true;
+        const response = await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyBagSell',kind:c.use,name:c.name,n,unitPrice:c.price,expectedT,ep,sid,requestId});
+        if (!Number.isSafeInteger(response?.data?.t) || response.data.t <= expectedT) throw Error('Chưa xác nhận phiên giao dịch');
+        alert('Đã bán '+n+' '+c.name+', nhận '+fmtN(response.data.earned)+' bạc. Game sẽ đồng bộ lại.');
+      } catch(e) {
+        if (!marked) { mhClaimFlight=false; mhLegacySaleBusy=false; mailInboxBusy=false; clGate(false); scToast('Chưa bán: '+(e.message||'Lỗi kết nối')); return; }
+        alert('Chưa xác nhận được giao dịch: '+(e.message||'Lỗi mạng')+'. Game sẽ đồng bộ lại bản lưu. Không tự gửi lại giao dịch.');
+      }
+      clWiping=true; clearTimeout(clTimer); clTimer=null; location.reload();
     }
     function openBag() { renderBag(); document.getElementById('bag-modal').style.display = 'flex'; }
     function closeBag() { document.getElementById('bag-modal').style.display = 'none'; }
