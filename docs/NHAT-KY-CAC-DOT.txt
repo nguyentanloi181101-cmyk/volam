@@ -1,0 +1,403 @@
+NHAT KY CAC DOT CAP NHAT (gop tu cac file HUONG-DAN-DOTxx.txt, giu nguyen noi dung)
+Thu tu: cu -> moi. Tim nhanh bang Ctrl+F 'DOT 33' ...
+==============================================================================
+
+
+##############################################################################
+## DOT12   (file goc: HUONG-DAN-DOT12.txt)
+##############################################################################
+
+MỘNG HUYỄN GIANG HỒ — ĐỢT 12 TEST, BẢN VÁ TĂNG DẦN
+Nền: cap-nhat-game-dot11-hot-update-test.zip. Không phải bản game đầy đủ.
+
+CHỈ FILE MỚI / THAY ĐỔI:
+- game.js, index.html (cache bust): lưu qua callable, xác thực phiên khi đồng bộ, kiểm tra phiên bản bản lưu, giữ bản sao xung đột; nút xuất bản khôi phục trong mục tài khoản.
+- firestore.rules: đóng ghi trực tiếp saves với người chơi; admin vẫn có quyền cũ.
+- functions/index.js: export callable mới.
+- functions/save-progress.js, save-core.js: kiểm tra danh sách 61 khóa dữ liệu, kiểu chuỗi, giới hạn JSON 750 KB, phiên, tester, epoch và phiên bản cũ. Thời gian bản lưu do server cấp.
+- functions/combat-core.js: lõi công thức trúng/né, Công, Bạo, Phá giáp, chia Công theo số hit. Chưa nối vào hoạt động xếp hạng.
+- functions/*.test.js mới: kiểm thử đơn vị.
+
+TRIỂN KHAI TEST (không dùng với người chơi thật):
+1. Sao lưu game, Rules và dữ liệu tài khoản; dùng dự án thử nghiệm. Dùng đúng bản đợt 11 và giữ toàn bộ file không có trong ZIP này, gồm functions/events.js, rewards.js, package.json, firebase.json, chỉ mục và tài nguyên BIN. Các callable đợt trước phải được triển khai rồi.
+2. Chép các file trong ZIP vào đúng đường dẫn tương đối, giữ thư mục functions. Không thay toàn bộ thư mục functions bằng thư mục vá. game.js/index.html phải ở thư mục web game thực tế; cấu hình Firebase phải khớp dự án TEST đang dùng. Đăng ký testers/{UID} theo hướng dẫn trước.
+3. Từ thư mục có firebase.json, chạy npm install trong functions nếu chưa có dependencies. Kiểm tra node --test functions/*.test.js từ thư mục dự án. Triển khai firebase deploy --only functions:saveProgressTest --project <PROJECT_TEST_ID>. Nếu chưa triển khai đợt trước, phải triển khai các functions cũ theo hướng dẫn đợt 11.
+4. Triển khai game.js/index.html mới và firestore.rules trong cùng đợt bảo trì, sau khi xác nhận callable đã sẵn sàng. firebase deploy --only firestore:rules --project <PROJECT_TEST_ID>. Client cũ không thể ghi saves sau khi áp Rules mới, cần tải lại game. Không dán Rules này vào LIVE.
+5. Thử tài khoản TEST thường: lưu, nhận thư, đăng nhập hai máy, admin reset/khôi phục, offline/online. Trên máy cũ chưa có mốc phiên bản server, nếu bản lưu local khác bản cloud thì giữ backup rồi lấy cloud, không tự đẩy local lên. Có thể xuất bản khôi phục ở mục tài khoản; việc nhập bản cũ chỉ dành cho test và có thể ghi đè tiến trình, không tự nhập lại sau khi nhận thưởng. Xung đột trong lúc lưu sẽ giữ bản sao rồi yêu cầu tải lại. Mất phản hồi mạng sau khi server đã ghi có thể dẫn đến xung đột và cần đồng bộ lại.
+6. Nếu lỗi, giữ bản lưu đã xuất; khôi phục game.js/index.html và firestore.rules cũ từ đợt 11 cùng nhau trong TEST. Không xóa tài khoản hoặc thư thưởng để thử lại.
+
+GIỚI HẠN:
+- Đây là bảo vệ luồng lưu, không phải chống gian lận tài nguyên. Người thử nghiệm vẫn gửi dữ liệu tự tính; có thể tự thay đổi chỉ số, vật phẩm, phiên và các bản sao cũ. PvP, Bang Hội, bảng Thần Đàn và save_history chưa chuyển sang quyền ghi máy chủ đầy đủ.
+- Tăng chi phí callable và lượt đọc transaction so với ghi trực tiếp. Chưa đo tải. Chưa kiểm thử emulator, Firebase thật hoặc Android.
+- Lõi chiến đấu chỉ khớp công thức cơ bản hiện có, chưa mô phỏng buff/debuff, nộ, bất tử, phản đòn, targeting, kỹ năng riêng, RNG hoặc chỉ số máy chủ. Không dùng làm trọng tài tự động.
+- Không đổi kỹ năng, chỉ số, UI chiến đấu, BIN, admin, APK, hay nạp tiền. Không thêm lưu 5 đội hình.
+
+
+##############################################################################
+## DOT13   (file goc: HUONG-DAN-DOT13.txt)
+##############################################################################
+
+MỘNG HUYỄN GIANG HỒ — ĐỢT 13 (TEST)
+Nền: bản vá đợt 12. Chỉ file thay đổi hoặc mới.
+1. Sao lưu game.js và index.html đang dùng. Ghi đè hai file này vào volam/web (nơi có index.html hiện tại).
+2. Không đổi BIN, Admin, Rules, Firebase Functions, Hot Update. Không cần deploy backend cho riêng bản vá này.
+3. Mở game, vào Tỷ Võ và đánh một trận đến kết thúc. Vào Chiến Tích > Biên bản trận đấu > chọn trận mới > Xem diễn biến.
+4. Có phát tự động, dừng, bước trước/sau, thanh tua. Tướng ra đòn được viền vàng. HP/Nộ là ảnh chụp sau hành động, đầu/cuối hiệp; không phát lại hoạt ảnh kỹ năng hay mô phỏng lại trận.
+5. Giữ tối đa 20 biên bản, tối đa 5 diễn biến mới, 128 khung/trận, tổng phần diễn biến tối đa 100000 byte UTF-8. Trận dài có thể rút gọn và vẫn giữ khung cuối. Trận cũ không có diễn biến. Không ghi trận bỏ cuộc, Luận Kiếm, Danh Tướng Lầu, Thiên Tháp hoặc Bí Cảnh.
+6. Dữ liệu dùng trường mh4_reports cũ, không thêm quyền ghi. Đây là nhật ký client, không phải bằng chứng xếp hạng/thưởng máy chủ. Không thay đổi quy tắc chiến đấu.
+7. Kiểm thử đã chạy: node --check game.js; node --test replay.test.cjs (5/5). Chưa kiểm thử trình duyệt, Firebase, APK. File replay.test.cjs chỉ dùng kiểm thử trên PC có Node.js, không cần đưa lên hosting.
+
+
+##############################################################################
+## DOT15   (file goc: HUONG-DAN-DOT15.txt)
+##############################################################################
+
+MỘNG HUYỀN GIANG HỒ — ĐỢT 15 — SERVER TEST (Basic-v1)
+
+1. Sao lưu toàn bộ game, Firestore và cấu hình trước khi cập nhật. Giải nén đè vào thư mục gốc sau đợt 14. Không thay BIN, hero-data hay sprite. game.js/index.html giữ sửa Dương Quá và Tà Đế. admin.html lấy từ gói đợt 11 (gói sau không chứa admin) và bổ sung panel mới. Nếu admin đã được sửa thủ công sau đó, chỉ chép panel “Đợt 15” ở cuối file vào bản admin hiện tại.
+2. Gói chỉ chứa file đổi/mới. Các file functions/rewards.js, events.js, combat-core.js, save-core.js, save-progress.js, package.json và firebase.json phải có từ đợt 11–12. Nếu thiếu, cài lại đúng các file server từ hai đợt đó, không chép đè game.js/index.html mới.
+3. Chạy tại thư mục gốc bằng Node.js 22, Firebase CLI, dự án Firebase TEST riêng (không dùng production). Xác nhận project ID:
+   firebase projects:list
+   firebase use <PROJECT_ID_TEST>
+   cd functions
+   npm install
+   node --test *.test.js
+   cd ..
+   firebase deploy --project <PROJECT_ID_TEST> --only firestore:rules,firestore:indexes
+   firebase deploy --project <PROJECT_ID_TEST> --only functions:serverEventAdmin,functions:serverEventPlay,functions:serverEventTick,functions:serverGuild
+   Nếu chưa deploy các API cũ từ đợt 12, cần deploy các API đó theo hướng dẫn cũ. Cloud Functions/Scheduler có thể yêu cầu Blaze, phát sinh chi phí. Không tự deploy nếu chưa sao lưu hoặc chưa chọn đúng dự án. Chờ index sẵn sàng.
+4. Dùng admin.html → panel “Đợt 15 · Server tự xử lý TEST”. Nhập UID, tên, cấp và JSON chỉ số từng tướng do admin kiểm chứng. Không sao chép mù đội hình do người chơi tự gửi. Tạo lịch theo giờ VN; mỗi loại 1 sự kiện/ngày, Boss trong ngày, Hoa Sơn tối đa 7 ngày, không qua tháng. Chọn tự gửi thưởng TEST nếu muốn. Tạo mùa tháng hiện tại trước khi hết tháng. Kết thúc/HP=0 sẽ chốt tự động theo Cloud Scheduler mỗi phút; việc gửi thư xử lý tối đa 25 người mỗi lần chạy/kiện. Thư có ID cố định chống trùng. Tài khoản khóa bị bỏ qua và đếm ở skippedLocked. Xếp hạng mùa: 101 - hạng, tối thiểu 1 điểm mỗi sự kiện; thưởng dùng bảng đợt 6, cả hai là mặc định test, chưa chốt cân bằng.
+5. Game → Giang Hồ: Boss thế giới, Hoa Sơn Luận Kiếm, Thưởng cuối mùa, Bang Hội toàn server. Tướng server là ảnh chụp chỉ số tại lúc đăng ký Hoa Sơn/lượt Boss đầu tiên. Boss tối đa 200 người/5 lượt; PK tối đa 32 người; cả hai chỉ Basic-v1 (đánh thường theo tốc, tối đa 20 hiệp; hòa phân theo % HP còn, sát thương, seed). Boss không dùng HP phía client. Không có replay đồ họa trong mode này. Cả 2 chưa mô phỏng skill/Ulti, Công Pháp, bảo vật, linh thú, buff/debuff đầy đủ. Không dùng để xếp hạng chính thức.
+6. Bang Hội toàn server dùng collection mh15_guilds, mh15_guild_members độc lập; tối đa 45 người/bang, danh sách xem tối đa 100 bang, chờ 6h sau rời/bị mời rời. Tạo bang TEST miễn phí; các chức năng quyên góp, EXP, Tụ Bảo Bồn, Boss bang, Bang chiến, kỹ năng và chuyển bang cũ chưa tích hợp kinh tế server. Bang cũ vẫn tồn tại và giữ quyền cũ để không làm hỏng chế độ hiện tại; KHÔNG dùng nó làm dữ liệu tin cậy. Không có migration tự động.
+7. Bảo mật: API mới chỉ cho tester/admin, phiên đúng, kiểm tra khóa/bảo trì; client không ghi trực tiếp dữ liệu mh15, không gửi kết quả trận. saveProgressTest vẫn chấp nhận dữ liệu tiến độ từ client; chưa phải nền tảng chống hack hoàn chỉnh. Không đưa kinh tế thật/thưởng thật vào bản này. Không bật payout nếu chưa xác nhận quy tắc phần thưởng. Mùa giới hạn 5000 người và 700KB JSON ranking; nếu vượt, job ghi lỗi và cần thiết kế phân trang. Kiểm tra logs và chi phí scheduler.
+8. Kiểm thử: node --check JS; 22 test (12 cũ + 10 mới) chạy qua trong container. 4 test luồng dùng Firestore mô phỏng, tuần tự và kiểm tra đọc trước ghi. Chưa chạy emulator Firebase, chưa kiểm thử cạnh tranh giao dịch thực, rules/index deploy, APK hoặc giao diện trình duyệt. Cần thử trên 2–3 tài khoản test: đăng nhập, duyệt đội hình, gửi cùng lượt Boss, đăng ký PK, chốt mùa, thưởng không trùng, phân quyền bang. Không coi gói này là bản phát hành production.
+
+
+##############################################################################
+## DOT16   (file goc: HUONG-DAN-DOT16.txt)
+##############################################################################
+
+MỘNG HUYỀN GIANG HỒ — ĐỢT 16 · BANG HỘI SERVER TEST
+
+1. Sao lưu game và Firestore. Cập nhật sau đợt 15. ZIP chỉ có file đổi/mới; không cần đổi BIN. Giải nén vào thư mục gốc. Nếu admin.html đã được sửa riêng, hợp nhất panel cấp ví thay vì ghi đè toàn bộ.
+2. Dùng Firebase TEST riêng. Giữ functions/package.json, các module và rules/indexes từ đợt 15. Rules cuối mặc định cấm mọi truy cập client vào mh16_wallets và receipts; không mở quyền ghi. Tại thư mục gốc:
+   cd functions
+   npm install
+   node --test *.test.js
+   cd ..
+   firebase deploy --project <PROJECT_ID_TEST> --only functions:serverGuild
+3. Admin → Đợt 15 → xác nhận đội hình và cấp ví TEST bằng UID. Mỗi UID chỉ cấp 1 lần; không nhập tài nguyên từ save client, không đổi sang tài nguyên thật. Ví chỉ dùng trong chế độ Bang Hội mới. Game → Giang Hồ → Bang Hội toàn server. Đăng nhập tester và vào bang trước khi góp/đánh.
+4. Quyên góp mỗi loại 1 lần/ngày theo giờ VN: 100.000 bạc hoặc gạo = 40 Uy Tín/10.000 EXP; 100 vàng = 150 Uy Tín/50.000 EXP. Cấp bang tối đa 10, EXP cấp 1 là 5.000, mỗi cấp gấp đôi. Tụ Bảo Bồn: 100.000 bạc +50 hoặc 50 vàng +300; ngưỡng 1.000, phần dư giữ lại; thưởng ngẫu nhiên vào kho TEST, khi đầy người góp nhận 50 Thú Linh + 100 vàng TEST. Giới hạn 5 lượt/ngày là mặc định mới chưa chốt cân bằng.
+5. Boss bang thường có 7 loại, cấp mở 2/3/4/5/7/8/9, HP 2 triệu nhân đôi từng loại; HP chung theo bang, hồi thứ 2 và thứ 5 03:00 giờ VN. Mỗi người 2 lượt/ngày, 30 hiệp, hệ số công 3 (chỉ atk; chưa mô phỏng toàn bộ cơ chế sát thương gốc). Điểm Boss = floor(sát thương/20.000) + 100 khi hạ. Chỉ Basic-v1, không có replay, kỹ năng đặc thù hay Chí Tôn. Reset ngày và chu kỳ tính bằng giờ máy chủ. Quyền chuyển Bang Chủ chỉ Bang Chủ hiện tại. Ví/biên nhận thuộc UID không bị reset khi đổi bang.
+6. Giao dịch Firestore đọc trước ghi, trừ và cộng chung transaction, receipt theo requestId. UI giữ mã retry khi lỗi mạng trong phiên trang, không bảo đảm cùng mã sau reload. Không cho client gửi điểm/HP/giá. Mọi thông số đang dùng mặc định cố định, chưa nối cấu hình admin gốc. Biên nhận chưa tự dọn; cần chính sách lưu trữ và TTL khi production. Các tài nguyên và dữ liệu bang cũ không chuyển tự động. Không dùng kết quả/thưởng TEST cho phát hành.
+7. Kiểm thử: 27 bài Node test (bao gồm kiểm thử luồng Firestore giả lập tuần tự), cú pháp game.js, module server và inline HTML. Chưa deploy Firebase hoặc chạy emulator, chưa thử giao dịch song song thật hoặc giao diện trên máy người chơi. Cần thử 2 tài khoản cùng bang, gửi trùng ID, reset ngày, đầy bồn, HP chung, thiếu tài nguyên, chuyển quyền. Engine đầy đủ Ulti, Công Pháp, linh thú, bảo vật, Bang Chiến PvP, Chí Tôn, đấu giá, kỹ năng bang, kinh tế chính thức và chuyển bang cũ chưa xong.
+
+
+##############################################################################
+## DOT17   (file goc: HUONG-DAN-DOT17.txt)
+##############################################################################
+
+MỘNG HUYỀN GIANG HỒ · ĐỢT 17 · BANG HỘI SERVER TEST
+
+CẬP NHẬT
+- Áp dụng sau đợt 16, sao lưu game + Firestore trước. ZIP chỉ có file thay đổi hoặc mới, không đổi BIN.
+- Giải nén vào thư mục gốc; giữ nguyên các file không có trong ZIP, bao gồm functions/package.json, firestore.rules và indexes của đợt 15/16. Rule mặc định deny toàn bộ quyền client vào mh17_wars, mh16_wallets, mh15_guilds. Không mở write trực tiếp.
+- Firebase project TEST riêng, không deploy production. Tại thư mục gốc:
+  cd functions
+  npm install
+  node --test *.test.js
+  cd ..
+  firebase deploy --project <PROJECT_ID_TEST> --only functions:serverGuild,functions:serverGuildTick
+- Scheduler cần Cloud Scheduler và gói Firebase phù hợp. Chốt đấu giá chạy mỗi phút, không hoạt động trong bảo trì; có nút chốt thủ công sau giờ hết hạn. Kiểm tra index single-field nextLotAt và query b+day (Firestore equality index merge), nếu console yêu cầu index thì tạo theo link lỗi.
+- Nếu dùng hot update/hosting, phát hành cả game.js/index.html/admin.html bằng quy trình đợt trước và Ctrl+F5. Admin xác nhận đội hình BASE (không cộng sẵn kỹ năng Lò TEST), cấp ví TEST đủ vàng/bạc/gạo. Vào Giang Hồ → Bang Hội toàn server.
+
+CƠ CHẾ
+1. Chí Tôn: mở chung toàn bang 5.000 vàng TEST/boss; điều kiện cấp bang như boss thường, HP/công x2, reset HP thứ 2/thứ 5 03:00 VN, cùng 2 lượt/ngày với thường, điểm Boss theo đợt 16. Giới hạn sát thương 3% HP tối đa boss mỗi nhát, engine Basic-v1-guild; chưa có skill đặc thù. Mở vĩnh viễn trong dữ liệu bang TEST; chưa nối cấu hình admin động.
+2. Hạ boss từ đợt 17 sinh 4–6 lô theo bảng vật phẩm gốc, số lượng 5/10, giá mua 99.999 vàng mỗi vật phẩm (Chí Tôn x2), giá điểm khởi đầu theo hệ số 1–6, tối thiểu 10. Kết thúc lúc 12:00 giờ VN; lô không người đấu chuyển sang kỳ tiếp theo. Người trả giá cao nhất bị giữ điểm; bị vượt giá hoặc bị mua ngay sẽ hoàn điểm; thắng nhận vật phẩm kho TEST. Scheduler xử lý giao dịch nguyên tử, không nhân đôi. Giới hạn 120 lô/bang; nếu đầy, giải quyết lô trước khi hạ boss. Không cho rời/kick người đang dẫn giá để tránh mất ký quỹ. Nếu bang không còn người và không có ký quỹ, lô chưa bán mất theo bang. Chưa có giới hạn số lượt mua riêng.
+3. Lò Luyện Hỏa: 10 kỹ năng, phí Uy Tín ceil(300*1.02^lv) và bạc ceil(50000*1.05^lv), cấp mở theo game gốc. Mức trần TEST 200 (game cũ không giới hạn). Áp dụng chỉ số vào Boss Bang và Bang Chiến mới, hồi máu cuối hiệp; bạo sát bị giới hạn bởi combat-core (critDmg tối đa 100); không cộng vào client hoặc sự kiện đợt 15. Kỹ năng nằm trong ví cá nhân; cấp mở cao nhất được lưu khi thực hiện giao dịch kinh tế, hiện chỉ học khi đang ở bang.
+4. Bang Chiến liên bang TEST: Bang Chủ gửi lời mời, Bang Chủ đối phương chấp nhận/từ chối trong ngày. Mỗi bang tối đa 1 trận/ngày VN. Chọn tối đa 3 thành viên: Bang Chủ trước rồi cấp thành viên giảm dần, bỏ hồ sơ chưa duyệt/bị khóa; 1–3 cặp đấu Basic-v1-guild, cặp thiếu tính thua, hòa nếu tổng điểm bằng nhau. Ghi kết quả và thống kê, không thưởng để tránh farm. Chưa có giải đấu mùa, replay hoặc đội hình đăng ký riêng. Đây là cơ chế thử nghiệm mới, chưa chốt cân bằng.
+5. Admin → Đợt 15 → Đợt 17 Chuyển thành viên bang cũ TEST: nhập tên bang + UID Bang Chủ + danh sách UID đã được admin kiểm chứng, 1–45 người; không nhận UID đã có bang/đơn/chờ hoặc bị khóa. Tạo bang mới cấp 1, không nhập tài nguyên/EXP/cấp/kho/kỹ năng/role cũ, không xóa dữ liệu cũ. Không tự động quét hoặc di chuyển dữ liệu thật.
+6. Chỉ máy chủ tính chi phí, HP, điểm, giá mua, kết quả và vật phẩm TEST. Mã giao dịch lặp trả kết quả cũ; UI giữ mã retry trong phiên trang, chưa bền sau reload. Kinh tế chính thức, gift/mail cũ, save client và toàn bộ chống hack chưa được chuyển. Engine Ulti, Công Pháp, bảo vật và linh thú vẫn chưa được chuyển; không sử dụng kết quả Basic-v1-guild như kết quả production.
+
+KIỂM THỬ
+33/33 Node test đạt, gồm Firestore giả lập tuần tự và các bài kiểm thử cũ. Đã kiểm cú pháp game.js, admin/index inline và các module Node. Chưa deploy Firebase thật, chưa chạy emulator, chưa xác minh concurrent transaction thực tế, chưa thử UI trình duyệt. Kiểm thử thực tế bằng 2–3 tài khoản TEST: đấu giá đồng thời, hoàn điểm, chốt 12h, thử gửi trùng ID, Chí Tôn chung HP, 2 lượt/ngày, nâng kỹ năng, lời mời Bang Chiến và admin chuyển bang. Không phát hành chính thức khi chưa hoàn thành các bước đó.
+
+
+##############################################################################
+## DOT18   (file goc: HUONG-DAN-DOT18.txt)
+##############################################################################
+
+MỘNG HUYỄN — ĐỢT 18 — ULTI V2 / CÔNG PHÁP SERVER TEST
+
+1. Phạm vi
+- Nền bản đợt 17; gói chỉ gồm file mới/thay đổi so với đợt 17.
+- Engine thử nghiệm 14 tướng: Thủy Long (8), Nam Đế (16), Vương Trùng Dương (17), Ma Tôn (18), Triệu Mẫn (19), Thiết Phiến (23), Thủy Tinh (59787), Tuyết Đế (67926), Lục Tiểu Phụng (90770), Tây Môn Xuy Tuyết (97950), Phong Thanh Dương (86427), Dương Quá (73649), Đông Phương Bất Bại (58372), Tiểu Long Nữ (91763).
+- Dữ liệu CP từ cong-phap-data(1).js: 47 tướng, 4 giai. Tham số kỹ năng gốc từ hero-data(5).js và cấu hình bổ sung trong game.js đợt 17 cho Thiết Phiến, Thủy Tinh, Tuyết Đế. ID 8 dùng alwaysUlt theo cấu hình gốc. Không lấy thông số từ client để tính kết quả phòng TEST người chơi.
+- Mỗi Ulti: Công × HL chia số hit, Bạo và Phá giáp tính mỗi hit. HL theo phẩm chất, cấp kỹ năng; CP_HL thay gốc nếu được khai báo (Thủy Long). Buff/debuff cùng nguồn thay thế, thời hạn theo hiệp, nộ, choáng, đóng băng, câm lặng và hồi phục cơ bản. Tướng không hỗ trợ bị từ chối, không thay bằng Ulti chung.
+- Mô phỏng theo tốc (xếp lại sau mỗi lượt) hoặc toàn đội A trước (Luận Kiếm). Thứ tự hòa Tốc cố định A trước rồi theo slot trong TEST. Hòa sát thương dùng tỷ lệ HP, hòa tiếp B thắng. RNG dùng seed cố định, kết quả có hash SHA-256 và log; hash không phải chữ ký xác thực.
+- Đội hình/sách TEST riêng do admin cấp một lần. Sách 100/200/400/800 đúng loại giai; transaction kiểm tra giai hiện tại và mã yêu cầu, không trừ sách hai lần. Không thay đổi kho thật, thưởng, Bang Hội, xếp hạng hoặc save cũ. Hồ sơ và receipt chỉ đọc/ghi bằng callable; không có luồng reset/cấp thêm sách trong đợt này.
+
+2. Cài đặt
+- Sao lưu game và Firestore. Áp dụng trên thư mục đã cập nhật đợt 17. Giải nén gói này vào thư mục gốc, ghi đè đúng file; không cần sửa BIN hoặc ảnh. Giữ nguyên package.json, firebase.json, indexes và những file không có trong gói.
+- Trong project Firebase đã cấu hình cho game và dùng môi trường TEST: vào thư mục functions, npm install nếu chưa cài dependency; chạy node --test *.test.js. Về thư mục gốc, xác minh project đang chọn bằng firebase use, sau đó firebase deploy --only functions:serverCombatV2,firestore:rules. Nếu thiếu các Functions đợt trước, phải triển khai các đợt trước theo hướng dẫn tương ứng. Không triển khai lên production để thử nghiệm.
+- Ctrl+F5. Admin -> Đợt 18 · Ulti V2 / Công Pháp TEST. Nhập JSON đội A/B và chọn Mô phỏng A vs B; kết quả log từng hit xuất ngay trong admin. Các trường hp, atk bắt buộc; id phải là ID nội bộ bên trên; spd, acc, def, dodge, crit, critDmg, tough, pierce, block và regen là số chỉ số đã xác nhận. skillLv 1–10, quality 0–6 (bậc A = 0), tier 0–4. Chỉ đội hình 1–10 tướng không trùng ID, thực tế tối đa theo tướng hỗ trợ.
+- Cấp hồ sơ cho UID tài khoản đã nằm trong testers bằng đội A + kho sách [Hoàng,Huyền,Địa,Thiên]. Người chơi đăng nhập, vào Giang Hồ -> Ulti V2 · Công Pháp · TEST. Nâng giai hoặc đấu gương theo tốc/đội ta trước. Đấu gương dùng hai bản sao đội hình chính mình; không có thưởng, không phải PvP trực tuyến. UI chỉ hiển thị log, không phát animation từ replay.
+
+3. Kiểm thử và giới hạn
+- Node test: 46/46 đạt (bao gồm 33 test hồi quy đợt trước); mô phỏng đủ 5 mức (chưa nâng + 4 giai) của 14 tướng. Chưa chạy Firebase Emulator/production, chưa kiểm thử trình duyệt đầy đủ hoặc so sánh log client/server từng trận.
+- Engine V2 mới không thay Basic-v1 trong Boss thế giới, Boss Bang, Hoa Sơn, Bang Chiến. Không bật thưởng xếp hạng khi chưa có parity.
+- Chưa chuyển 33 Ulti còn lại; các trạng thái đặc thù như phản sát thương, hồi sinh, độc/chảy máu, bất tử, cấm hồi máu, khóa buff, miễn khống chế chưa hoàn thiện. Chưa xử lý boss miễn khống chế. Bảo vật/linh thú, trang bị, chỉ số tăng trưởng và kinh tế thật chưa được chuyển; admin phải nhập chỉ số đã kiểm chứng, không tự đọc save client.
+- Chưa đồng bộ các cấu hình override từ game_config/main, ưu tiên hòa Tốc theo lực chiến, hoặc toàn bộ luật từng chế độ. Một số chỉ số âm được chặn về 0 trong V2 nhằm tránh lỗi số âm; cần đối chiếu game gốc trước phát hành. Các mô hình tick trạng thái mới chỉ bám cơ chế PvP cho nhóm tướng này. Seed test cố định không dùng làm seed PvP chính thức.
+
+
+##############################################################################
+## DOT19   (file goc: HUONG-DAN-DOT19.txt)
+##############################################################################
+
+MỘNG HUYỄN — ĐỢT 19 — ENGINE ULTI V2 / BẢO VẬT / LINH THÚ TEST
+
+1. Phạm vi
+- Bản nâng cấp chênh lệch từ đợt 18. Sao lưu game và dữ liệu trước khi ghi đè.
+- 47 tướng hoạt động có nhánh Ulti riêng và 4 giai Công Pháp lấy từ cấu hình mặc định game gốc; 235 tổ hợp gồm cả chưa nâng. Tra ID và tham số trong functions/combat-v2-catalog.json.
+- Thanh Y Tiên Tử (ID 1) không có trong danh sách 47 tướng hiện tại; chỉ giữ cho mô phỏng Admin kiểm tra hồi sinh và bất tử, không được cấp hồ sơ người chơi.
+- Bổ sung phản sát thương, hồi sinh, bất tử, bỏ qua bất tử của chiêu tương ứng, chảy máu, thiêu đốt, cơ chế tick độc (chưa nối riêng trigger độc cho tướng), cấm hồi máu, khóa buff, miễn choáng, thôi miên, giảm/trả HP, nổ bị động. Thời điểm tick và một số luật đặc biệt vẫn là mô hình TEST, chưa chứng minh parity.
+- 17 bảo vật, 6 linh thú, 3 bộ bảo vật và 6 nội tại linh thú theo danh mục mặc định. Chỉ tính phần cộng chỉ số, không cấp vật phẩm hoặc nâng đồ thật, không có kho trang bị server. Giới hạn thử nghiệm tối đa 3 bảo vật khác loại/tướng, cấp bảo vật 0–100, cấp linh thú 0–25, sao 0–10. Không áp dụng override admin từ game_config/main.
+- Chỉ Admin xác nhận chỉ số trước cộng gear và chỉ số cơ bản dùng tính %, server tính phần cộng rồi lưu hồ sơ TEST. Không nhận tổng chỉ số hay gear do client người chơi tự gửi vào trận. Hồ sơ đã cấp đợt 18 tiếp tục dùng, không tự reset hoặc cộng gear lại.
+- Đội hình 1–5 tướng khác ID, skillLv 1–10, quality 0–6, tier 0–4. Các thông số số học có giới hạn; tie-break và seed cố định chỉ để kiểm thử. Không dùng để quyết định thưởng chính thức.
+
+2. Cài đặt và sử dụng
+- Đã cập nhật đợt 18 trước. Giải nén vào thư mục game, giữ cấu trúc functions/. Không sửa ảnh, BIN, Firestore rules hoặc package.json trong đợt này.
+- Trong functions, cài dependency theo package.json hiện tại nếu cần. Chạy node --test *.test.js. Xác minh Firebase project TEST bằng firebase use, về thư mục gốc, triển khai firebase deploy --only functions:serverCombatV2. Nếu chưa có server và rules từ các đợt trước, triển khai theo hướng dẫn đợt 18 và các đợt tương ứng trước.
+- Ctrl+F5. Admin -> Đợt 19 · Ulti V2 / Công Pháp / Bảo vật TEST. Nhập đội A/B JSON, bấm Mô phỏng A vs B. Không phải trận PvP thật.
+- Ví dụ đội A có gear: [{"id":73649,"hp":50000,"atk":1000,"spd":120,"acc":1000,"def":300,"tier":0,"gear":{"base":{"hp":50000,"atk":1000},"treasures":[{"id":6,"lv":0,"star":0},{"id":8,"lv":0,"star":0},{"id":9,"lv":0,"star":0}],"pet":{"id":1,"lv":0,"star":0}}}]
+- Ví dụ trên cộng thêm 4560 công, 14500 phá giáp, 540 sát thương bạo; công sau gear = 5560. Không nhập lại chỉ số đã cộng gear vào hp/atk trước gear. gear.base cần các chỉ số cơ bản đã xác minh (hp, atk bắt buộc; các trường khác dùng 0 nếu thiếu). Các ID tra trong functions/gear-v2-catalog.json.
+- Admin có thể cấp một lần hồ sơ cho UID tester mới. Người chơi vào Giang Hồ -> Ulti V2 · 47 tướng · TEST; nâng Công Pháp bằng kho sách TEST, đấu gương và xem log server. Admin có thể thử đội hình gear mà không cần cấp hồ sơ mới.
+
+3. Kiểm thử và giới hạn
+- Node test: 56/56 đạt, bao gồm hồi quy 46 test đợt 18 và 10 test bổ sung; toàn bộ 235 tổ hợp có thể chạy Ulti, kiểm tra lặp seed. Không đồng nghĩa khớp hoàn toàn với engine client.
+- Kiểm tra các tình huống hàng trước, thôi miên, phản sát thương, miễn choáng, hồi sinh, khóa buff, cấm hồi máu, công thức gear và kiểm tra quyền. Chưa có Firebase Emulator hoặc deployment thật và chưa chạy UI trên game hoàn chỉnh.
+- V2 chỉ hoạt động trong phòng TEST; Boss thế giới, Boss Bang, Hoa Sơn, Bang Chiến giữ engine Basic-v1. Không thay đổi kết quả thưởng, kho thật hoặc save thật.
+- Chưa đồng bộ replay animation và chưa so sánh từng hit với client. Chưa có engine kinh tế chính thức, kho gear/linh thú do server cấp và xác nhận quyền sở hữu thực, nâng cấp vật phẩm hoặc chuyển kho cũ. Cần chuyển nguồn chỉ số/tài nguyên sang server trước khi phát hành.
+
+
+##############################################################################
+## DOT20   (file goc: HUONG-DAN-DOT20.txt)
+##############################################################################
+
+MỘNG HUYỄN — ĐỢT 20: KHO, CHIÊU MỘ VÀ KINH TẾ SERVER TEST
+
+1. Phạm vi
+- Bản cập nhật chênh lệch trên đợt 19. Giữ toàn bộ chức năng cũ, tài nguyên BIN/ảnh/âm thanh không thay đổi.
+- Ví riêng trong mh20_economy/{uid}: vàng, bạc, gạo, Búa, Hỏa Thạch, thẻ Sơ Cấp/Cao Cấp. Chỉ Admin được cấp cộng thêm; không nhập tiền từ save local, không được chuyển giữa ví Bang Hội TEST, hồ sơ Công Pháp TEST đợt 19 và ví này.
+- Kho 150 món (giới hạn TEST), 17 loại Bảo Vật, 6 Linh Thú, mảnh của 47 tướng. Mỗi vật phẩm có mã sở hữu riêng; ghép 25 mảnh/đồ, 10 mảnh/tướng chưa sở hữu. Tăng Bảo Vật bằng Búa (300 EXP/búa, cần 300 × 1.3^lv EXP làm tròn, tối đa Lv100); Linh Thú bằng Hỏa Thạch (ceil(10 × 1.5^lv), tối đa Lv25); cả hai tối đa 10 sao, tiêu một món cùng loại khác mã chưa gắn. Mỗi khung 3 bảo vật khác loại, 1 linh thú. 5 khung tướng, không trùng và phải sở hữu. Chưa có trang bị thường theo bộ, cấp/sao tướng, Công Pháp hay hệ thống luyện thể trong kho mới.
+- Chiêu mộ Sơ Cấp 1 tướng/5 phút, Cao Cấp 2 tướng/5 giờ, 10 Lần/24 giờ; lượt miễn phí không cộng dồn. Nếu đang chờ: thẻ trước, vàng sau (30/60/300). Mặc định trọng số bằng nhau, bảo hiểm tím 50 lượt, trùng +8 mảnh. 47 tướng và 15 tướng tím lấy từ hero-data(5).js kết hợp bộ nạp game.js của đợt 19. Không đưa Thanh Y trở lại. Chi phí, thời gian và trọng số là cấu hình mặc định đóng băng, chưa dùng override admin động. RNG do server sinh.
+- Mỗi giao dịch kiểm tra danh tính Firebase, quyền tester, khóa tài khoản, session, trạng thái bảo trì (trừ Admin), phiên bản kho, biên nhận requestId và dấu vết Admin. Không có API cấp vàng từ client. Các lần gửi lại cùng yêu cầu trả biên nhận; yêu cầu khác cùng mã hoặc phiên bản cũ bị từ chối. Biên nhận giữ lại, giới hạn phiên bản TEST 1 triệu/UID. Trạng thái kho và biên nhận ghi trong cùng transaction.
+- Đấu gương V2: máy chủ dựng đội hình từ tướng sở hữu và Bảo Vật/Linh Thú đã gắn, lấy chỉ số cơ bản từ catalog mặc định, tier 0, skillLv 1. Không nhận chỉ số/đội hình do client tự khai. Chỉ hiển thị kết quả HP, hash; không phát thưởng, chưa replay animation, chưa nối vào Boss, Hoa Sơn, Bang Chiến. Không phải đội hình cấp/sao hoàn chỉnh của game thật.
+
+2. Cài đặt
+- Sao lưu game và dữ liệu Firebase. Cập nhật đợt 19 đầy đủ trước, sau đó giải nén ZIP này vào thư mục game, giữ nguyên cấu trúc functions/.
+- Kiểm tra project TEST bằng firebase use; trong functions/ chạy npm install theo package.json hiện có nếu chưa cài, node --test *.test.js. Trở về thư mục gốc chạy:
+  firebase deploy --only functions:serverEconomy,firestore:rules
+  (Nếu chưa deploy các đợt trước thì theo hướng dẫn từng đợt. Không triển khai nhầm project production.)
+- Ctrl+F5. Admin: mở Đợt 20 · Kho Server TEST, nhập UID tester đã được phép, bấm Tải kho, xem JSON. Gói mẫu cấp vàng/bạc/gạo/Búa/Hỏa Thạch/thẻ, mảnh bảo vật ID6, mảnh pet ID1 và Dương Quá. Bấm Cấp gói TEST. Mỗi lần cấp thêm phải tải lại phiên bản; nếu mất phản hồi dùng nút Gửi lại yêu cầu đang chờ (trong cùng phiên trang). Không bấm cấp mới nếu chưa rõ lần trước đã thành công.
+- Người chơi đăng nhập: Giang Hồ → Kho · Chiêu Mộ Server · TEST. Ghép mảnh, tăng cấp/sao, gắn khung, lưu đội hình, chiêu mộ, đấu gương. Thao tác chỉ đổi kho TEST. Nếu mất mạng, giao diện cho gửi lại mã giao dịch trong phiên hiện tại. Sau tải lại trang, kiểm tra kho trước khi thao tác mới. Thời gian hiển thị theo đồng hồ máy người dùng, tính lượt miễn phí do server quyết định.
+
+3. Kiểm thử
+- 66/66 node:test đạt (56 hồi quy từ đợt 19 + 10 mới). Bài kiểm thử thuần và backend giả lập Firestore, chưa có Firebase Emulator hoặc deployment thật. Không kiểm tra được tranh chấp transaction nhiều người chơi thực tế hoặc UI trình duyệt trong game hoàn chỉnh. Xem test-results-dot20.txt.
+- Đã kiểm tra cú pháp JS và nội dung ZIP; chưa kiểm tra cú pháp rules bằng Firebase CLI. Rules chặn đọc/ghi trực tiếp collection ví mới; dữ liệu cũ giữ nguyên quyền TEST của các đợt trước.
+- Không gọi đây là bản chống hack toàn game. Save cũ, kinh tế Bang Hội, hộp thư, quà gift code và tài nguyên game thật vẫn chưa chuyển sang kho mới. Cần chuyển nguồn thưởng, trang bị thường, cấp/sao tướng, Công Pháp, các chế độ chiến đấu và quyền sở hữu chính thức; đối chiếu engine trước khi mở thưởng chính thức. Chưa nhập kho cũ để tránh tin dữ liệu client giả.
+
+
+##############################################################################
+## DOT21   (file goc: HUONG-DAN-DOT21.txt)
+##############################################################################
+
+MỘNG HUYỄN – ĐỢT 21: PHÁT TRIỂN TƯỚNG, TRANG BỊ, LUYỆN THỂ, LÒ LUYỆN ĐAN SERVER TEST
+
+Phạm vi: bản chênh lệch trên đợt 20, giữ cùng collection mh20_economy. Hồ sơ TEST cũ tự bổ sung trường khi đọc hoặc giao dịch; không nhập dữ liệu local, không reset kho, không thay BIN. Các mục mới dùng cùng transaction, phiên bản kho và biên nhận requestId. Chỉ admin được cấp tài nguyên, cấp tài khoản (chỉ tăng, tối đa 1000), và trang bị Lv1. Cấp tài khoản chưa lấy từ EXP PVE thật.
+
+- Tướng: mốc TEST Lv1/★1, kỹ năng Lv1, phẩm chất A (Tuyết Đế A+); chỉ số catalog đợt 20 coi là mốc TEST Lv1, chưa đối chiếu toàn bộ mốc cấp/sao khởi đầu cũ. Tăng cấp tối đa cấp tài khoản, mỗi lần 1/10 tùy đủ nguyên liệu; Lv1→2 cần 100 bạc, 200 gạo, 20 EXP, chi phí tiền ×1.1 và EXP ×1.3 mỗi cấp. Đào Tiên 300 EXP, giữ dư. HP/Công/Thủ/Hồi cộng theo cấp 3% và sao 10%, không nhân chồng. Sao tối đa 15, ★n cần Lv10*n và n*10 mảnh, từ ★6 cần Linh/Tiên/Thần Phách 10/5/2, tăng thêm 50% số gốc mỗi sao. Kỹ năng tối đa Lv10, Lv2 miễn phí, cấp 3–10 dùng sách theo bảng gốc. Phẩm chất A→SSS cần ★6 và công thức 12 nguyên liệu gốc, giá tăng 30% mỗi bậc. Công Pháp cần ★6, 100/200/400/800 sách đúng giai, nâng tuần tự, giai và HL được đưa vào Engine V2. Kho sách đợt 19 riêng chưa được nhập vào kho mới.
+- Luyện Thể: Bảo Đan +1000 HP +100 Thủ; Huyền Đan +100 Né +100 Chuẩn; Kim Đan +500 Công +500 Phá giáp; Đế Đan +1 Bạo +1 Bạo Sát +1 Bền. Ăn 1/10/100, giới hạn TEST 10000 viên/mỗi loại/tướng để giới hạn chỉ số. Lò Luyện Đan: 10 Tiên Đan→1 Bảo Đan; 5 Bảo Đan→1 Huyền Đan; 5 Huyền Đan→1 Kim Đan; 5 Kim Đan→1 Đế Đan. Luyện 1/10/100.
+- Trang bị thường Mũ/Áo/Kiếm/Giày, chỉ số gốc 1000 HP/50 Thủ/300 Công/1 Tốc; công thức gốc ×(1+25%*sao+5%*cấp), 7 đá linh theo cấp, tăng sao bằng Hỏa Thạch (10×1.4^sao hiện tại làm tròn lên), tối đa 10 sao, Lv100 và không vượt cấp tài khoản. Mỗi loại một món/khung, gắn món mới trả món cũ về kho. Trang bị thường dùng chung giới hạn 150 món với bảo vật/linh thú. Chưa phát trang bị từ PVE thật.
+- Đấu gương kho server dùng chỉ số đã nâng, công pháp, luyện thể và trang bị sở hữu. Chưa nối thưởng, animation, Boss, PvP. Mọi công thức là mặc định đóng băng, chưa hỗ trợ override Admin động. Giới hạn tài nguyên 10^12 như đợt 20, chi phí vượt giới hạn sẽ không thể nâng tiếp.
+
+CÀI ĐẶT: sao lưu game và Firebase, cập nhật đầy đủ đợt 20 rồi giải nén ZIP đợt 21 vào thư mục gốc. Chạy node --test *.test.js trong functions/; kiểm tra firebase use đúng project TEST, triển khai firebase deploy --only functions:serverEconomy. Rules không đổi. Ctrl+F5. Admin → Đợt 21 · Kho & Phát triển tướng TEST → UID tester → tải kho → gói mẫu JSON → cấp gói. accountLevel là cấp mục tiêu (không giảm được); bỏ trường nếu không muốn cấp. Có thể cấp thêm nguyên liệu theo đúng tên trong progression-core.js. Gói mẫu chỉ để thử một số thao tác cấp thấp, không đủ nâng toàn bộ đến ★6. Người chơi → Giang Hồ → Kho · Chiêu Mộ · Nâng Tướng Server · TEST. Chọn tướng, nâng cấp, luyện đan, gắn trang bị, đấu gương. Nếu mất phản hồi gửi lại cùng mã trong phiên; kiểm tra kho trước khi tạo giao dịch mới.
+
+KIỂM THỬ: 77/77 node:test, 66 hồi quy + 11 mới, bao gồm mô phỏng transaction Firestore, nâng cấp, trừ nguyên liệu, giới hạn cấp, quyền admin, biên nhận, không ghi nếu thiếu nguyên liệu. Kiểm tra cú pháp JS và các script inline. Chưa triển khai Firebase thật, chưa kiểm thử giao diện game trong trình duyệt hoặc tranh chấp nhiều người chơi. Chưa hoàn thiện kho chính thức, Gift Code/hộp thư, chuyển tài sản cũ, EXP/PVE thật, đồng bộ replay, Boss/Hoa Sơn/Bang Chiến V2, ngọc/phụ linh/đột phá/bồi dưỡng. Không sử dụng kho TEST làm kinh tế phát hành chính thức.
+
+
+##############################################################################
+## DOT22   (file goc: HUONG-DAN-DOT22.txt)
+##############################################################################
+
+MỘNG HUYỄN — ĐỢT 22: GIFT CODE & HỘP THƯ KHO SERVER TEST
+
+Bản chênh lệch trên đợt 21. Không thay hình ảnh/BIN, không mở nạp tiền. Gift Code và thư TEST mới sử dụng collection mh22_codes, mh22_inbox, mh22_rate; chỉ callable serverMail truy cập. Kho đích vẫn mh20_economy. Không tự chuyển mã, thư, save hoặc tiền cũ. Mã cũ và phần thưởng Boss/Hoa Sơn/Bang Chiến cũ vẫn vào hệ thống thư cũ, chưa liên kết tự động. Không bán mã TEST cho người chơi thật.
+
+1. Sao lưu game/Firebase, cập nhật đầy đủ đợt 21. Giải nén ZIP vào thư mục gốc.
+2. Trong functions/ chạy node --test *.test.js. Đảm bảo Firebase CLI đang chọn project TEST. Từ gốc dự án chạy firebase deploy --only functions:serverMail,firestore:rules. Chỉ deploy rules khi đã đối chiếu các thay đổi khác của dự án, không ghi đè rules tùy chỉnh ngoài chuỗi cập nhật. Bản này không sửa các rules cũ, chỉ thêm chặn truy cập trực tiếp các collection mới. Nếu cần cài dependencies, sử dụng package.json hiện có của dự án Firebase. 
+3. Ctrl+F5. Admin → Đợt 21 · Kho & Phát triển tướng TEST → mở Đợt 22 · Gift Code / Hộp thư kho TEST.
+4. Tạo mã ngẫu nhiên (32 ký tự hex). Chọn loại sale (1 lần toàn server) hoặc event (1–10000 lượt, mỗi UID 1 lần). Nếu khóa UID, chỉ 1 lượt. Hạn 1–90 ngày. Chọn gói quà rồi Lưu mã TEST. Lưu mã riêng để tra cứu; máy chủ lưu hash SHA-256, không lưu mã rõ. Không có màn hình tổng danh sách mã mới. Kiểm tra mã và khóa mã bằng chính mã đã lưu; khóa không thu hồi thư đã phát. Không tích hợp thanh toán.
+5. Gửi thư: nhập UID tester, tiêu đề, nội dung, hạn 1–90 ngày, JSON quà rồi gửi. Nếu mất phản hồi, dùng nút gửi lại yêu cầu đang chờ trong phiên; không tải lại admin trước khi xác nhận kết quả. Mã yêu cầu gửi thư trong RAM; sau khi tải lại trang cần kiểm tra trước khi gửi lại. Các mã bán có thể tra cứu trực tiếp bằng code.
+6. Người chơi TEST → Giang Hồ → Gift Code · Hộp Thư Server · TEST. Đổi mã, sau đó nhận thư. Quà mã đã đổi không hết hạn; thư admin có hạn. Nhận thư tạo kho TEST nếu chưa có. Không tự nhận vào save local. Mỗi lần hiển thị tối đa 50 thư chưa nhận; nhận hoặc bỏ thư hết hạn để xem tiếp. Khi kho đủ 150 món hoặc tài nguyên vượt 10^12, toàn bộ lần nhận bị hủy, thư vẫn chưa nhận; giải phóng kho/tài nguyên trước khi thử lại. Hiện chưa có nút bán/hủy đồ trong kho mới; có thể tiêu đồ hợp lệ khi tăng sao nếu đủ điều kiện. Tướng đã sở hữu không tự đổi thành mảnh khi nhận trực tiếp qua gói quà; dùng trường shards nếu muốn phát mảnh.
+
+Gói quà JSON mẫu:
+{"wallet":{"gold":1000,"silver":10000,"rice":5000,"hammer":10,"fireStone":10,"cardBasic":2,"Tiên Đan":20},"shards":[{"kind":"hero","id":73649,"n":10},{"kind":"pet","id":1,"n":25}],"heroes":[91763],"equipment":[{"kind":"hat","n":1}],"items":[{"kind":"treasure","id":6,"n":1}]}
+Chỉ hỗ trợ các tài nguyên của economy-core/progression-core đợt 21, ID 47 tướng, 17 bảo vật, 6 linh thú và 4 trang bị. Không có trường tự cấp cấp tài khoản, chỉ số, phẩm chất, sao hoặc giai. Gói quà giới hạn mỗi lượng ví/mảnh 10^9, danh sách tối đa 50 dòng/loại, tổng đồ tối đa 150. Các quà không hỗ trợ (ví dụ EXP tài khoản, thú cưỡi) chưa chuyển sang hệ thống mới. Không tự động chuyển phần thưởng PVE.
+
+BẢO MẬT: mỗi UID thử tối đa 10 lần đổi/phút, quyền tester, phiên, khóa tài khoản, bảo trì được kiểm tra trên server. Tạo/khóa mã, gửi thư chỉ admin và ghi audit. Đổi mã và tạo thư, nhận thư và cộng kho là từng transaction nguyên tử. Biên nhận và trạng thái thư chống lặp. Tăng phiên bản kho để giao dịch cũ phải tải lại. Không nhận lượng quà từ client khi đổi/nhận thư. Tất cả dữ liệu TEST, chưa khẳng định chống hack toàn game.
+
+KIỂM THỬ: 85/85 node:test (77 hồi quy + 8 mới). Mock Firestore chạy tuần tự, không chứng minh cạnh tranh thật; chưa triển khai Firebase, chưa kiểm thử UI thực tế, App Check hay tải nhiều người. Còn lại: EXP/PVE, ngọc/phụ linh/đột phá/bồi dưỡng, liên kết thưởng event và Bang Hội với kho mới, replay, Engine V2 chính thức, chuyển tài sản cũ, kiểm thử Firebase nhiều người.
+
+
+##############################################################################
+## DOT23   (file goc: HUONG-DAN-DOT23.txt)
+##############################################################################
+
+MỘNG HUYỄN — ĐỢT 23 GỘP: PHÁT TRIỂN, PVE, ENGINE V2 SỰ KIỆN, KẾT NỐI KHO
+Bản chênh lệch từ đợt 22. Chỉ chứa file mới/thay đổi. Không thay BIN, ảnh/âm thanh, không bật nạp tiền. Toàn bộ chức năng mới ở CLOSED TEST. Không xóa, sửa hoặc tự nhập save cũ. Không phát hành người chơi thật trước khi kiểm thử và đối chiếu chỉ số/luật.
+
+CÀI ĐẶT
+1. Sao lưu thư mục game và dữ liệu Firebase TEST. Đảm bảo đã cài đầy đủ đợt 22 và có functions/package.json, firebase.json, firestore.indexes.json của dự án. Giải nén ghi đè đúng thư mục gốc. Không tự ghi đè cấu hình Firebase riêng của bạn.
+2. Trong functions chạy node --test *.test.js (98/98 trên bản gốc sau cập nhật). Dùng Node 22 như package.json. Nếu chưa có dependency, npm install trong functions.
+3. Chọn ĐÚNG Firebase project TEST, kiểm tra firebase use. Deploy toàn bộ functions vì các module dùng chung đã đổi: firebase deploy --only functions. Đối chiếu firestore.rules với rules riêng dự án trước khi firebase deploy --only firestore:rules. Collection mới mh23_imports bị cấm đọc/ghi client; PVE dùng mh20_economy và receipts bị khóa từ đợt 20. Không có composite index mới. Chỉ deploy sau khi kiểm tra cấu hình billing, auth, admin và tester của dự án. Không deploy thẳng production.
+4. Ctrl+F5. Đăng nhập tài khoản TEST đã được admin duyệt và cấp kho. Giang Hồ → Kho & Chiêu Mộ Server TEST. Chọn tướng trong kho, xếp đội hình. Gift Code và hộp thư mới hỗ trợ tên nguyên liệu mới theo đúng bảng resources.
+
+A. PHÁT TRIỂN TƯỚNG VÀ TRANG BỊ
+- 4 loại ngọc HP/Công/Thủ/Tốc: cơ số 1000/300/250/2 x cấp, tối đa Lv10. 3 ô trên mỗi trang bị. Nâng trong kho dùng 1 viên đang chọn + 2^Lv viên cùng loại cấp 1; nâng tại ô dùng 2^Lv viên cấp 1. Tháo trả ngọc đúng loại/cấp, không nhân bản. Ngọc cấp 1 nằm trong ví, các cấp cao trong gemStock.
+- 7 loại Phù: tốn 25 lá; thay hoặc tháo không hoàn. Đủ 4 loại trang bị Mũ/Áo/Kiếm/Giày có cùng phù mới kích hoạt bộ chỉ số đúng mặc định game.js. Chỉ số cộng thẳng, không nhân lên trang bị. Chưa dựng hào quang phù trong replay TEST.
+- Đột phá dùng 2^bậc Thần Đan, +5% chỉ số cơ bản mỗi cấp, +10000 giới hạn EXP bồi dưỡng. Trần 39 bậc TEST (giới hạn tài nguyên/độ an toàn số). Bồi dưỡng thường 1 Tiên Đan = 1 EXP; cao cấp thêm 1 vàng = 2 EXP, giới hạn cơ bản 10000. HP/Công/Thủ/Hồi +50/30/10/10% EXP, cộng điểm trực tiếp. Không thay tỷ lệ gốc.
+- Admin có thể cấp qua kho hoặc gửi Gift Code: ví {"Ngọc HP":100,"Ngọc Công":100,"Đế Phù":100,"Thần Đan":100,"Tiên Đan":1000}. Khóa quyền sở hữu, chi phí và phiên bản kho; thao tác nguyên tử và có receipt.
+
+B. PVE VÀ EXP TEST
+- Vào Kho → Vượt ải & EXP TEST. Cấp tài khoản lên theo công thức 3000 x 1.1^(cấp-1); chi phí 4 thể lực/bàn. Hồi 1/phút, tối đa tự hồi 200. Viên thể lực +30 (tối đa tích lũy TEST 500). Giới hạn TEST 50 bàn, 30 lượt/ngày; quét ×10 bàn đã thắng (40 thể lực, tính 10 lượt). Bàn sau chỉ mở khi bàn trước đã thắng.
+- 4 đợt tướng địch khác nhau, 2/3/4/5 người, tăng HP/Công 1.32^bàn, đợt 4 nhân 1.2, thứ tự phe ta trước. HP đội ta được giữ giữa đợt; trạng thái được reset như chuẩn chuyển đợt. Mỗi đợt tối đa 20 hiệp; chỉ thắng khi tiêu diệt toàn địch và còn người sống. Chưa chuyển lính cầm cờ, nội dung extra do admin động, chế độ PVE khác hoặc toàn bộ 100 ải. Đây là phiên bản thử nghiệm, không phải PVE chính thức giống client 100%.
+- Thưởng bàn 1: 3000 bạc, 2500 gạo, 2 Thần Đan, 100 Tiên Đan, 100 EXP, 10 viên thể lực; các giá trị trừ viên thể lực tăng 1.005^bàn. Quét thưởng ×10. Bàn 5 cho nhận một lần 4 Mũ, 4 Áo, 4 Kiếm, 4 Giày; nhận riêng tránh mất quà khi kho đầy. Server tự tính thắng/thua, không nhận báo thắng hay số quà từ client.
+- Replay dựng từ nhật ký server: thẻ/ảnh đại diện tướng, HP và hiệu ứng nhấn/hit. Có bỏ qua, chuyển đợt. KHÔNG gọi lại logic đánh client, không phát quà từ replay. Chưa đồng bộ toàn bộ sprite/Ulti/SFX/rig trong đấu trường thật. Nhật ký lưu tối đa 1000 sự kiện/đợt và rút gọn nếu vượt giới hạn kích thước receipt; kết quả cuối luôn lấy server. Receipt PVE lưu JSON string tránh Firestore không hỗ trợ mảng lồng trực tiếp.
+
+C. BOSS THẾ GIỚI, HOA SƠN, BANG CHIẾN V2
+- Admin → Đợt 15 → chọn Engine Ulti V2 TEST khi tạo sự kiện MỚI. Boss V2 cần id thuộc catalog, ví dụ {"id":73649,"hp":1000000000,"atk":1000,"spd":80,"acc":300,"def":200}. Đội hình từ kho server đã trang bị và duyệt UID/hồ sơ tên từ đợt 15. Boss lấy chênh lệch HP thực còn lại (không cộng dồn damage khi boss hồi máu). Đội hình chụp lúc đăng ký Hoa Sơn hoặc lần đánh Boss đầu; sau đó dùng bản chụp để tránh đổi giữa sự kiện. Lịch cũ tiếp tục chạy Basic-v1. Không đổi engine giữa sự kiện.
+- Sự kiện V2 mới gửi thưởng tới mh22_inbox kho mới. Basic/mùa mới có checkbox chọn kho mới; mặc định cũ. Không đổi nơi nhận của lịch đã tạo hoặc đã phát. Mỗi sự kiện chỉ một luồng trả thưởng, có dấu nhận. Quà hạng theo bảng events.js hiện có. Mùa mới có thể tổng hợp kết quả cũ/mới nhưng không tự chuyển thưởng đã nhận. Kiểm thử sự kiện mới tắt autoAward trước nếu cần so sánh kết quả.
+- Bang Chủ có nút thách đấu V2 TEST riêng. Cả hai bang phải có đội hình kho TEST và hồ sơ admin duyệt. Tối đa 3 đội mỗi bang, 1 trận/ngày; cộng bonus Lò Luyện Hỏa; vẫn chưa phát thưởng Bang Chiến. Boss Bang thường/Chí Tôn giữ Basic-v1 do có cơ chế giới hạn sát thương đặc thù; không tự thay để tránh sai cân bằng.
+
+D. LIÊN KẾT KHO BANG VÀ CHUYỂN DỮ LIỆU
+- Kho → Nhận vật phẩm từ Bang TEST. Chuyển một chiều vật phẩm có tên hợp lệ từ mh16_wallets.items vào mh20_economy, trừ kho nguồn trong cùng transaction. Bao gồm Đào Tiên và các nguyên liệu Boss/Bang; nhiều nguyên liệu Thần Thú/hộp mới chỉ lưu kho, chưa có thao tác sử dụng trong server mới. Không gộp vàng/bạc/gạo Bang, Uy Tín hoặc điểm đấu giá vào ví chung. Không cộng thưởng sự kiện cũ đã phát lại.
+- Admin → Đợt 23 Nhập tài sản đã đối chiếu TEST. Nhập UID tester chưa có kho server, mã hồ sơ kiểm chứng, cấp tài khoản, gói quà như đợt 22. Chỉ tạo một lần, lưu dấu/audit. Ví dụ {"wallet":{"gold":100,"silver":5000},"heroes":[73649],"equipment":[{"kind":"hat","n":1}],"shards":[{"kind":"hero","id":73649,"n":10}]}. Nhập lại cùng gói trả already; khác gói bị chặn. Không nhập hàng loạt save client chưa xác thực, không tự nhập cấp/sao/công pháp/đồ đã nâng, không chuyển dữ liệu thật. Người đã có kho TEST không thể dùng công cụ nhập để gộp. Cần quy trình đối chiếu đầy đủ và bản sao dự phòng trước khi chuyển live.
+
+E. KIỂM THỬ / ĐIỀU KIỆN PHÁT HÀNH
+- 98/98 node:test: 85 hồi quy + 13 mới, gồm chi phí/ownership, receipt, HP giữa đợt, thắng/thua, quét, EXP, V2 Boss, Hoa Sơn, Bang Chiến, nhận thưởng, chuyển kho và nhập đã duyệt. Kiểm tra cú pháp JS và inline script index/admin đã đạt. Mock Firestore chạy tuần tự, một số test PVE dùng stub để kiểm riêng đường thắng/thua, test khác chạy engine thật. Không phải kiểm thử tích hợp Firebase thật.
+- Cung cấp functions/smoke-two-testers.mjs để thử tranh chấp online với HAI UID TEST riêng và mã Gift Code TEST mới dùng 1 lần, không khóa UID. Chạy Node 22, thiết lập biến môi trường MH_CONFIRM=TEST_ONLY, MH_FUNCTIONS_BASE=https://us-central1-PROJECT_TEST.cloudfunctions.net, MH_TOKEN_A/B (ID token Firebase hiện thời), MH_SID_A/B (session của game), MH_DISPOSABLE_CODE (mã mới chỉ dùng cho test). Không gửi token lên chat/để vào file source. Chạy node smoke-two-testers.mjs. Script dùng mã một lần thật trong dự án TEST, nhận quà TEST và xác minh chỉ cộng một lần. Không chạy trên UID hoặc mã của khách thật. Script chưa được chạy online vì chưa có quyền dự án/token. Nếu App Check bắt buộc, cần test qua app đã cấu hình App Check thay vì script này.
+- Trước phát hành: so sánh toàn bộ trận client/server, các tướng và Công Pháp, các trạng thái, số hit, thứ tự đánh, cả hiệu ứng; chuyển các chế độ PvE/PvP/sự kiện còn lại sang API server; kiểm tra giao dịch đồng thời, load nhiều UID, rollback, App Check, rules và bảo mật; chuyển save đã xác minh; bật live chỉ sau nghiệm thu. Đừng gọi bản này là chống hack toàn game: client save cũ, ví Bang và chế độ legacy vẫn tách riêng, chưa có parity hoàn toàn hoặc triển khai Firebase thật.
+
+
+##############################################################################
+## DOT24   (file goc: HUONG-DAN-DOT24.txt)
+##############################################################################
+
+MỘNG HUYỄN — ĐỢT 24: PVE, BOSS BANG V2, REPLAY, NHẬP SNAPSHOT ĐÃ ĐỐI CHIẾU
+Bản cập nhật chênh lệch trên đợt 23. Không đổi tài nguyên BIN, không thêm nạp tiền, không ghi đè kho thật hoặc bật live. Đây là CLOSED TEST, chưa phải bản phát hành chính thức.
+
+CÀI ĐẶT VÀ KIỂM THỬ
+1. Sao lưu thư mục game và dữ liệu Firebase TEST. Cần đủ các đợt trước (đến 23), functions/package.json, firebase.json, firestore.indexes.json và cấu hình Firebase riêng của bạn. Giải nén vào thư mục gốc của game.
+2. Chạy kiem-tra-dot24.cmd trên Windows, hoặc từ thư mục gốc: node --test functions/*.test.js. Dùng Node 22. Test dùng mock Firestore và engine thật; không cần cài firebase dependencies cho test đơn vị. Kết quả trong test-results-dot24.txt: 109/109 đạt, 98 hồi quy + 11 mới. Kiểm tra cú pháp JS và inline script index/admin cũng đạt.
+3. Chọn đúng Firebase project TEST bằng firebase use; npm install trong functions nếu thiếu. Đối chiếu cấu hình/billing/auth, thực hiện firebase deploy --only functions trên project TEST. Không có collection/index/rules mới; dùng rules đợt 23 đã đối chiếu. Không deploy production. Ctrl+F5 sau cập nhật game.js.
+4. Sau khi deploy TEST, chạy functions/smoke-two-testers.mjs theo hướng dẫn đợt 23 để kiểm tra tranh chấp Gift Code/hộp thư bằng 2 UID TEST. Dùng mã dùng một lần mới, không dùng mã bán thật. Token/session chỉ qua biến môi trường cục bộ, không gửi qua chat hoặc lưu source. Chưa thực hiện vì không có quyền/token dự án. Kiểm thử thêm trên trình duyệt bằng hai UID về Boss chung, nhập kho, tranh chấp giao dịch, mạng lỗi, phiên hết hạn, ghi Firestore trái phép. Không dùng kết quả mock làm bằng chứng bảo mật toàn game.
+
+PVE TEST
+- Hỗ trợ 100 ải x 10 bàn = 1000 bàn trên API và giao diện kho server, mở tuần tự. 4 đợt/bàn; đợt 1 mặc định 2 tướng + 3 lính khác loại. Có 6 loại lính: cờ, kiếm, cung, đao, chuỳ, thương. Lính dùng 33% HP/Công/Thủ nền của trận (làm tròn), tốc thấp nhất của 2 tướng địch, Chuẩn 300, nộ khởi đầu 0. Mỗi đòn thường tăng 50 nộ, Ulti 3 hit chia Công. Seed máy chủ tạo đội hình, không nhận tướng/lính từ client. ID NPC riêng chỉ được engine nội bộ chấp nhận, không thể chiêu mộ hay trang bị như tướng.
+- Để giữ miền số an toàn của engine, HP địch tối đa 10^12, Công tối đa 10^9. Vì vậy các bàn cao sẽ đạt trần và KHÔNG còn tăng theo hệ số gốc 1.32 vô hạn. Cần cân bằng hoặc thay kiến trúc chỉ số trước khi mở 100 ải live. Chưa bổ sung ảnh bản đồ mới, cấu hình Admin động, các chế độ PVE đặc thù hoặc xác minh từng bàn thắng được. Không gọi đây là 100 ải cân bằng hoàn chỉnh.
+- Giữ chi phí, thưởng, chống nhận trùng và thể lực đợt 23. Replay dùng sự kiện thực của server; ảnh Idle và chuỗi Cast/Ult/Atk khi tìm được khóa tương ứng với Idle. Không gọi lại ultimate/attack/skillHit hay ghi save. Nếu không tìm thấy chuỗi phù hợp, dùng Idle hoặc ảnh đại diện. Đây là replay thẻ có sprite; KHÔNG phải animation đầy đủ trên sàn đấu, chưa có hiệu ứng mục tiêu, đường bay, SFX và Bone Rig đầy đủ. Có thể có khác biệt tỉ lệ khi sheet cast và idle có bố cục khác nhau.
+
+BOSS BANG THƯỜNG + CHÍ TÔN V2 TEST
+- Giang Hồ → Bang Hội server → Đánh V2 TEST. Yêu cầu đội hình kho TEST đã sở hữu và hồ sơ đã được Admin xác nhận. Cộng chỉ số Lò Luyện Hỏa; đội ta đánh trước; tối đa 30 hiệp. HP dùng chung, 2 lượt/ngày (chung cả thường/Chí Tôn). Sát thương trực tiếp lên Boss x3 + bonus Chí Tôn Bang, cap 3% HP tối đa mỗi hit, các nhát đặc biệt 1%. Boss miễn debuff/khống chế. Điểm, rơi vật phẩm, đấu giá giữ nguyên. Sát thương tính theo chênh lệch HP trước/sau, không tăng HP lưu chung nếu Boss tự hồi trong trận. Giao dịch và receipt nguyên tử.
+- Boss đánh thường hoặc mượn Ulti của 47 tướng đang hoạt động, loại Thanh Y đã bỏ; không thực hiện 3 lượt cùng kiểu liên tiếp. Dùng ghost nội bộ, không thêm tướng vào đội hình địch và không tính HP ghost vào sát thương Boss. Dùng cấp kỹ năng 1, không Công Pháp, HP ghost bằng HP tối đa Boss (không dùng HP 10^15 của ghost client để tránh hồi máu vô hạn); đây là quyết định cân bằng TEST, không phải parity hoàn toàn. Hiệu ứng mượn Ulti trên replay Boss chưa được dựng.
+- Lần đầu đánh một Boss trong kỳ HP sẽ khóa Basic hoặc V2 cho Boss đó; thành viên khác dùng cùng engine. Boss đã có dữ liệu Basic trước bản cập nhật giữ Basic tới kỳ reset tiếp theo. UI hiện lựa chọn khi chưa khóa. Không tự chuyển dữ liệu hoặc đổi engine giữa kỳ.
+
+NHẬP SNAPSHOT ĐÃ ĐỐI CHIẾU (ADMIN TEST)
+- Admin → Đợt 24 · Nhập snapshot đã đối chiếu TEST. Chỉ UID TEST được cấp quyền, chưa có kho server, chưa từng nhập. Nhập mã hồ sơ đã kiểm chứng (>=8 ký tự) và JSON chuẩn hóa. Xem trước không ghi dữ liệu, trả fingerprint và số lượng tài sản. Xác nhận đúng snapshot/fingerprint mới tạo kho một lần. Dùng chung dấu nhập đợt 23, chống nhập hai lần. Không chỉnh sửa save cũ, không gộp vào kho hiện hữu, không tự nhận tài sản từ dữ liệu client chưa kiểm chứng. Đây là công cụ nhập dữ liệu do admin duyệt, không phải chuyển tự động toàn bộ kinh tế live.
+- Ví dụ snapshot JSON:
+{"accountLevel":60,"accountExp":100,"wallet":{"gold":100,"silver":5000},"owned":[73649],"slots":[73649,null,null,null,null],"progress":{"73649":{"lv":60,"star":6,"skillLv":5,"quality":2,"tier":1,"exp":0,"training":[1,2,3,4],"bp":1,"nurture":100}},"shards":{"hero":{"73649":10}},"items":[{"uid":1,"kind":"treasure","id":1,"lv":12,"star":2,"exp":20,"frame":0},{"uid":2,"kind":"pet","id":1,"lv":3,"star":1,"frame":0}],"equipment":[{"uid":3,"kind":"hat","lv":20,"star":1,"frame":0,"gems":[{"type":"hp","lv":4},null,null],"phu":"de"}],"gemStock":{"hp":{"2":5}},"pity":0,"cleared":5}
+- Chỉ nhập trường đã biết; kiểm tra quyền sở hữu, không trùng tướng/UID/slot, giới hạn cấp/sao/Công Pháp/Ngọc/Phù, kho 150 món, ví hợp lệ. Tính lại chỉ số bằng công thức server, không nhập tổng sức mạnh. Reset cooldown, thể lực, quota ngày; mốc 5 đã qua thì coi quà trang bị đã nhận để chống nhận lại. Không chuyển lịch sử giao dịch, mail, gift code, Bang Hội, hoặc tài sản không có ánh xạ; cần đối chiếu riêng. Không nhập dữ liệu khách thật vào TEST.
+
+ĐỐI CHIẾU / CHƯA ĐỦ ĐIỀU KIỆN LIVE
+- Test mới bao gồm 235 cấu hình tướng/giai với lính, Boss cap/debuff/receipt, cả 47 Ulti mượn của Boss qua nhiều seed, nhập snapshot và kiểm tra 2.048 trường hợp né/sát thương trích trực tiếp calcDmg/missed từ game.js. Đối chiếu arithmetic không thay thế kiểm thử parity toàn trận (lượt, mục tiêu, buff, trạng thái, skill, trang bị, Công Pháp, random và trạng thái kết thúc). Không có trình duyệt đầy đủ asset/project Firebase online để nghiệm thu thật trong môi trường hiện tại.
+- Chưa khóa hoặc chuyển hết nền kinh tế legacy, chưa chuyển hàng loạt save cũ, chưa đồng bộ mọi animation, chưa cân chỉnh 1000 bàn, chưa triển khai Firebase thật. Bảo mật mới chỉ bao phủ luồng server TEST; không tự động chống hack toàn game. Cần sao lưu, đối chiếu dữ liệu, kiểm tra App Check/rules, test tải, rollback và nghiệm thu trên môi trường thật trước khi đổi sang live.
+
+
+##############################################################################
+## NEN-DAU   (file goc: HUONG-DAN-NEN-DAU.txt)
+##############################################################################
+
+ĐỢT 26 – THÊM 3 NỀN ĐẤU (cần bản đợt 25)
+1. Đóng game và máy chủ local, sao lưu thư mục game.
+2. Giải nén toàn bộ ZIP vào thư mục game, chọn ghi đè.
+3. Chạy xoa-nen-dau-cu.cmd để dọn nền và BIN cũ (giữ nguyên 5 nền mới).
+4. Mở lại game, Ctrl+F5. Demo: Nền 1/5 đến 5/5.
+
+Giữ 2 nền đợt 25 (trăng vàng, trăng lam), thêm Huyết Nguyệt, Thanh Nguyệt, Kim Long. Không đổi kích thước ảnh gốc; 3 ảnh mới WebP quality 93. BIN mới chứa cả 5 nền; 3 WebP mới rời dự phòng, 2 WebP cũ giữ nguyên từ đợt 25. Danh mục web, native và service worker đồng bộ. Giữ nguyên CSS, vị trí đội hình, mây thần thú, server và dữ liệu người chơi.
+APK: cập nhật file trong ZIP (trừ hướng dẫn và cmd) vào gốc assets web sau đợt 25, bỏ BIN nền phiên bản cũ rồi build lại. Không xóa BIN root (mây thần thú).
+Chưa kiểm thử trực tiếp trên thiết bị.
+
+
+##############################################################################
+## DOT30   (file goc: HUONG-DAN-DOT30.txt)
+##############################################################################
+
+ĐỢT 30 — ĐỒ HỌA VÀ ĐO FPS
+Áp dụng sau đợt 29. Đóng game, giải nén ghi đè 4 file game vào thư mục chứa index.html, Ctrl+F5.
+Vào Cài Đặt > Đồ họa chiến đấu: Cao (mặc định, giữ hiệu ứng cũ), Trung bình (giảm bóng phụ), Thấp (giảm thêm ánh sáng phụ). Nạp tài nguyên đồng thời 3/2/1. Không giảm độ phân giải sprite, không thay animation hoặc logic sát thương.
+Bật Đo FPS để xem FPS gần đúng theo requestAnimationFrame, ms trung bình, P95 ms và tỷ lệ khung >25 ms trong mỗi cửa sổ đo. Tự dừng khi thoát trận hoặc ẩn tab; tắt mặc định. Đây là nhịp callback trình duyệt, không phải phép đo GPU trực tiếp.
+Kiểm thử: node test-battle-quality.cjs (15 bài mock UI + tích hợp tĩnh). Chưa thử game trên trình duyệt/Android thật. Không đổi worker BIN, game.js, server, save hoặc tài nguyên.
+APK: đóng gói lại web assets nếu đang chạy bản APK.
+
+
+##############################################################################
+## DOT31   (file goc: HUONG-DAN-DOT31.txt)
+##############################################################################
+
+DOT 31 - TOI UU HIEU UNG CHIEN DAU
+Cai dat tren dot 30: ghi de game.js, hero-perf.js, index.html. Ctrl+F5.
+Khong thay BIN, anh, am thanh, CSS chat luong, server, sat thuong, thoi gian danh.
+- Pool 18 vi tri chop va cham va helper vong sang. Toi da 24 node roi (khong gioi han hieu ung dang chay). Lease rieng chong timer cu xoa node moi. Don pool khi HBNPerf.release.
+- Tam dung idle CSS bi che khi overlay dang dien; tra lai trang thai cu khi ket thuc.
+- Hint will-change transform chi trong attackBase; tra lai trong finally. Trinh duyet tu quyet dinh compositing.
+- Bo ghi style lap neu khung khong doi.
+Kiem thu: node test-dot31.cjs (13 test mock DOM + static integration); node --check game.js; node --check hero-perf.js.
+RA-SOAT-TAI-NGUYEN.json: 47 tuong, 260 tham chieu, 6 khong co trong INDEX cua SW dot26. Day chi la kiem tra danh muc, khong phai kiem tra tat ca file BIN tren may. Mot so tham chieu co the khong duoc goi vi code da co hieu ung thay the. Khong tu sua anh goc.
+Chua do FPS/GPU/RAM tren thiet bi; chua kiem thu truc tiep game hoan chinh. Canvas van opt-in.
+
+
+##############################################################################
+## DOT32   (file goc: HUONG-DAN-DOT32.txt)
+##############################################################################
+
+DOT 32 - SUA TAI NGUYEN TUONG + TOI UU RIG
+Cai dat tren dot 31, dong game truoc khi giai nen. Sao luu file cu va ghi de dung thu muc goc game. Cap nhat cung luc heros/thuy-long/thuy-long.bin, hero-binary-sw.js, asset-bin/native-index.json de dong bo offset. Mo lai game qua HTTP/HTTPS, Ctrl+F5; neu Service Worker cu van giu cache, dong cac tab game roi mo lai. APK can build lai tu thu muc moi. Khong xoa 5 nen dau, khong thay server/save.
+- Thuy Long: trich frame 0 tu idle goc 15350x408 (25 frame), body 614x408 RGBA WebP lossless; giu nguyen byte cua 6 tai nguyen cu trong BIN. Index web va native da cap nhat.
+- Thiet Phien / Ngo Khong: rig goc van uu tien; body goc hien trong khi rig nap, va neu rig hong. Day la fallback anh tinh, khong phai idle sprite moi. Thiet Phien danh thuong dung dong tac lao toi goc va vong sang tai muc tieu, khong con goi sprite danh thuong thieu.
+- Quan Am: dung lai 20 frame hoa sen xanh, ep chieu doc cho hieu ung dai sen; khong phai anh ho sen goc rieng.
+- Doc Co: bo khai bao sprite kiem cu khong duoc dung, giu anh kiem tim hien co.
+- Ta De / Duong Tien / Hoa Man Lau: sua kich thuoc khung theo anh that. DQ: bo sung khai bao MP3 co san neu thieu. Hang Nga va Ma Ton van dung am tong hop.
+- Rig dung khi an tab, bo ve canvas dang bi overlay che. Khong doi sat thuong, buff, cong phap, thoi gian danh, toa do doi hinh.
+Kiem thu: node test-dot32.cjs (chay tu thu muc goc game da cai du heros/hero-data.js). 15 test metadata + mock/static + byte BIN; audit 339 muc trong 47 pack va 259 tham chieu khai bao (bao gom 2 override HML), SHA va offset web/native khop. Khong bao dam cac duong dan duoc tao dong ben ngoai metadata. Chua chay giao dien game day du, chua do FPS thuc te, chua deploy Firebase.
+
+
+##############################################################################
+## DOT33   (file goc: HUONG-DAN-DOT33.txt)
+##############################################################################
+
+ĐỢT 33 – BỘ ĐỆM TÀI NGUYÊN VÀ KIỂM TRA CẬP NHẬT
+
+Cài trên bản đợt 32. Đóng game, giải nén toàn bộ ZIP vào thư mục gốc game và ghi đè. Không xóa BIN, không thay game.js, không thay dữ liệu người chơi. Mở bằng máy chủ local/HTTPS như trước, Ctrl+F5. Nếu cần quay lại, khôi phục 4 file cũ: hero-binary-sw.js, extra-assets-sw.js, hero-perf.js, index.html; module mới không được sử dụng khi khôi phục SW cũ.
+
+Thay đổi:
+- Bộ đệm RAM LRU cho byte ảnh/âm thanh đã xác minh (16 MiB), bộ đệm gói đầy đủ dự phòng (24 MiB). Đây là giới hạn dữ liệu GIỮ LẠI, không phải tổng RAM game hoặc giới hạn đỉnh lúc tải.
+- Gộp yêu cầu trùng; đọc Range nếu hỗ trợ, chia sẻ lần tải đầy đủ khi máy chủ không hỗ trợ Range. Gói >24 MiB không giữ trong RAM; máy chủ hỗ trợ Range vẫn được khuyến nghị. URL BIN có dấu phiên bản dựa trên nội dung danh mục.
+- Kiểm tra SHA-256 cho cả đường Range, gói đầy đủ và tài nguyên rời dự phòng. Tài nguyên không khớp danh mục bị từ chối thay vì hiển thị dữ liệu sai; cần cài đồng bộ bản 32 trước.
+- Ưu tiên đội hiện tại. Tối đa 5 tướng chưa có trong đội hình hiện tại và 1 nền tương lai được nạp byte nền, từng tài nguyên một, sau khi hàng chờ chính đã hết. Không giải mã ảnh trước các đợt tương lai. Mức Thấp không xếp tải trước đợt tương lai; khi ẩn tab không bắt đầu tác vụ nền mới. Giữ thời gian nạp trận tối thiểu 2 giây, tối đa 6 giây + thông báo 0,3 giây như cũ.
+- Khi thoát trận, dọn hàng chờ, hủy các tác vụ client còn chạy và xóa cache RAM của Service Worker; kết quả tải cũ không được ghi lại vào cache sau khi dọn.
+- Không sửa gameplay, không đổi 5 nền, sprite, âm thanh, tốc độ/nhịp chiến đấu hoặc lưu game. APK dùng bộ đọc native cũ; bộ đệm SW mới chỉ áp dụng Web.
+
+KIỂM TRA: chạy kiem-tra-dot33.cmd trong thư mục game (cần Node.js 18+). Kiểm thử 20 trường hợp mô phỏng, sau đó đọc toàn bộ BIN trên máy, kiểm tra 774 mục/71 gói theo danh mục bản 32. Công cụ chỉ đọc, không sửa hoặc xóa tài nguyên. Nếu báo sai SHA, khôi phục đúng gói BIN từ bản cập nhật liên quan, không tự sửa mã hash.
+
+KẾT QUẢ TRONG MÔI TRƯỜNG TẠO GÓI: 20/20 bài kiểm thử mô phỏng đạt; 774/774 mục, 71 BIN khớp danh mục Web/APK và SHA-256. Thử lật 1 byte trong bản sao BIN âm thanh: phát hiện lỗi và trả mã thoát 1; phục hồi lại byte và kiểm tra đạt. Thử Chromium thực bị chính sách môi trường chặn truy cập localhost (ERR_BLOCKED_BY_ADMINISTRATOR); chưa kiểm thử trận đầy đủ hoặc đo FPS trên thiết bị thật. Không thay đổi cấu hình Firebase.

@@ -1,0 +1,22 @@
+GHI CHU SUA LOI TUYET-DE (thuc hien khi sap xep lai - day la thay doi DU LIEU DUY NHAT, ngoai viec di chuyen file)
+==============================================================================================================
+Van de: heros/tuyet-de/tuyet-de.bin da duoc dong goi lai (them tuyet-de-freeze.webp, 1.488.654 byte, chen o vi tri 2)
+nhung native-index.json va bang RANGES + HERO_PACK_VERSIONS trong hero-binary-sw.js van giu offset cu.
+-> kiem-tra-tai-nguyen bao 6 loi SHA-256; Web (SW) va APK doc sai byte cua tuong nay.
+Noi dung file trong BIN khong doi (SHA khop 100%), chi lech offset.
+
+Da sua 3 cho (size/sha256/mime giu nguyen):
+  - asset-bin/native-index.json  (6 offset)
+  - hero-binary-sw.js  RANGES['tuyet-de'] (6 offset)
+  - hero-binary-sw.js  HERO_PACK_VERSIONS['heros/tuyet-de/tuyet-de.bin']
+
+tuyet-de-body.webp: 929 -> 1083
+tuyet-de-fx.webp: 88803 -> 1577611
+tuyet-de-idle.webp: 161647 -> 1650455
+tuyet-de-ult.mp3: 1225333 -> 2714141
+tuyet-de-ult.webp: 1274904 -> 2763712
+tuyet-de.webp: 3286934 -> 4775742
+phien ban goi tuyet-de: 0f525297bcf0818aa85c -> d4e6dc9cb16db18dd728
+
+tuyet-de-freeze.webp nam trong BIN nhung game chua nhac toi (game.js/hero-perf/SW: 0 cho) nen khong them vao danh muc.
+Hoan tac: dat lai cac gia tri cu o tren. Sau nay dong goi lai tuong bang tools/dong-goi-tuong.cmd de danh muc tu cap nhat.

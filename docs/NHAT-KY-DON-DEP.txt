@@ -1,0 +1,122 @@
+NHAT KY DON DEP (lan 1) - 28/11/2026
+=====================================
+Muc tieu: bo tai nguyen/tai lieu thua, KHONG doi code game, KHONG doi logic server.
+
+1) Go 92 file PNG goc khoi 5 goi BIN (tiet kiem 83 MB)
+   Dieu kien go: code (game.js, game.css, index.html, admin.html, cong-phap-data.js, hero-data.js,
+   hero-perf.js, battle-quality.*, demo.js, cau hinh bao kho) KHONG nhac ten file PNG do, VA da co ban .webp cung ten
+   trong BIN (game luon goi .webp). 22 PNG ma code van goi ten (icon-home, cong-phap, the-chieu-mo, trang-bi/*dan...) duoc GIU.
+   Cac goi duoc dung lai (doi ten, gan hash moi):
+     giao-dien--icon-home, icon-phuthe, linh-thu, trang-bi, vat-pham-game
+   Da cap nhat: asset-bin/index.json, native-index.json, EXTRA_ASSETS + EXTRA_PACK_VERSIONS (extra-assets-sw.js),
+   tham so ?v= cua extra-assets-sw.js trong hero-binary-sw.js.
+
+2) Xoa tai lieu loi thoi: docs/SO-DO-THU-MUC.txt (liet ke thu muc khong con ton tai), docs/NHAT-KY-SAP-XEP.txt (nhat ky di chuyen file cu).
+   README-CAU-TRUC.txt da duoc cap nhat.
+
+Kiem tra sau khi don: kiem-tra-tai-nguyen 682/682 DAT, kiem-tra-bin 71 BIN DAT, test-dot33 20/20, replay 5/5, functions/*.test.js DAT het.
+
+3) (Lan 2) Chi chay tren web/GitHub, bo phan APK: thu muc app/ (MainActivity.java, HotUpdate.java), tools/hot-update.py,
+   docs/HOT-UPDATE-HUONG-DAN.txt, tools/__pycache__. Web (index.html, game.js, hero-perf.js) khong goi cac file nay.
+   GIU: asset-bin/native-index.json va binary-manifest.json (bo kiem tra va cong cu dong-goi-tuong van doc chung).
+   Muon lam APK sau nay: lay lai tu zip goc.
+
+HOAN TAC: file zip goc truoc khi don van la ban day du. Danh sach 92 PNG da go:
+  giao-dien/icon-home/buc-phai-vo-hiep.png
+  giao-dien/icon-home/dao.png
+  giao-dien/icon-phuthe/cap-toc-1.png
+  giao-dien/icon-phuthe/cap-toc-2.png
+  giao-dien/icon-phuthe/cap-toc-3.png
+  giao-dien/icon-phuthe/cap-toc-4.png
+  giao-dien/icon-phuthe/cap-toc-5.png
+  giao-dien/icon-phuthe/cap-toc-6.png
+  giao-dien/icon-phuthe/cap-toc-7.png
+  giao-dien/icon-phuthe/gia-toc-1.png
+  giao-dien/icon-phuthe/gia-toc-2.png
+  giao-dien/icon-phuthe/gia-toc-3.png
+  giao-dien/icon-phuthe/gia-toc-4.png
+  giao-dien/icon-phuthe/gia-toc-5.png
+  giao-dien/icon-phuthe/gia-toc-6.png
+  giao-dien/icon-phuthe/gia-toc-7.png
+  giao-dien/icon-phuthe/ho-thuan-1.png
+  giao-dien/icon-phuthe/ho-thuan-2.png
+  giao-dien/icon-phuthe/ho-thuan-3.png
+  giao-dien/icon-phuthe/ho-thuan-4.png
+  giao-dien/icon-phuthe/ho-thuan-5.png
+  giao-dien/icon-phuthe/ho-thuan-6.png
+  giao-dien/icon-phuthe/ho-thuan-7.png
+  giao-dien/icon-phuthe/ho-toc-1.png
+  giao-dien/icon-phuthe/ho-toc-2.png
+  giao-dien/icon-phuthe/ho-toc-3.png
+  giao-dien/icon-phuthe/ho-toc-4.png
+  giao-dien/icon-phuthe/ho-toc-5.png
+  giao-dien/icon-phuthe/ho-toc-6.png
+  giao-dien/icon-phuthe/ho-toc-7.png
+  giao-dien/icon-phuthe/than-thuan-1.png
+  giao-dien/icon-phuthe/than-thuan-2.png
+  giao-dien/icon-phuthe/than-thuan-3.png
+  giao-dien/icon-phuthe/than-thuan-4.png
+  giao-dien/icon-phuthe/than-thuan-5.png
+  giao-dien/icon-phuthe/than-thuan-6.png
+  giao-dien/icon-phuthe/than-thuan-7.png
+  giao-dien/icon-phuthe/than-toc-1.png
+  giao-dien/icon-phuthe/than-toc-2.png
+  giao-dien/icon-phuthe/than-toc-3.png
+  giao-dien/icon-phuthe/than-toc-4.png
+  giao-dien/icon-phuthe/than-toc-5.png
+  giao-dien/icon-phuthe/than-toc-6.png
+  giao-dien/icon-phuthe/than-toc-7.png
+  giao-dien/icon-phuthe/tro-thuan-1.png
+  giao-dien/icon-phuthe/tro-thuan-2.png
+  giao-dien/icon-phuthe/tro-thuan-3.png
+  giao-dien/icon-phuthe/tro-thuan-4.png
+  giao-dien/icon-phuthe/tro-thuan-5.png
+  giao-dien/icon-phuthe/tro-thuan-6.png
+  giao-dien/icon-phuthe/tro-thuan-7.png
+  giao-dien/icon-phuthe/tro-toc-1.png
+  giao-dien/icon-phuthe/tro-toc-2.png
+  giao-dien/icon-phuthe/tro-toc-3.png
+  giao-dien/icon-phuthe/tro-toc-4.png
+  giao-dien/icon-phuthe/tro-toc-5.png
+  giao-dien/icon-phuthe/tro-toc-6.png
+  giao-dien/icon-phuthe/tro-toc-7.png
+  giao-dien/linh-thu/LT-bach-ho.png
+  giao-dien/linh-thu/LT-chu-tuoc.png
+  giao-dien/linh-thu/LT-huyen-vu.png
+  giao-dien/linh-thu/LT-thanh-long.png
+  giao-dien/linh-thu/cuu-vi-ho.png
+  giao-dien/linh-thu/thien-lan.png
+  giao-dien/linh-thu/tien-loc.png
+  giao-dien/trang-bi/2.png
+  giao-dien/trang-bi/3cfd8da6-80d7-4b38-835d-2fc3fc52aa9a.png
+  giao-dien/trang-bi/hieu-ung.png
+  giao-dien/trang-bi/kham-ngoc.png
+  giao-dien/trang-bi/kho-ngoc.png
+  giao-dien/trang-bi/kho-phu.png
+  giao-dien/trang-bi/linh-phu.png
+  giao-dien/trang-bi/ngoc.png
+  giao-dien/trang-bi/phu-linh.png
+  giao-dien/vat-pham-game/bang/dao-tien.png
+  giao-dien/vat-pham-game/bang/gao.png
+  giao-dien/vat-pham-game/bang/than-dan.png
+  giao-dien/vat-pham-game/bang/thoi-bac.png
+  giao-dien/vat-pham-game/bang/thoi-vang.png
+  giao-dien/vat-pham-game/bang/tien-dan.png
+  giao-dien/vat-pham-game/bang/vien-the-luc.png
+  giao-dien/vat-pham-game/ngoc/ngo-hp.png
+  giao-dien/vat-pham-game/ngoc/ngoc-cong.png
+  giao-dien/vat-pham-game/ngoc/ngoc-thu.png
+  giao-dien/vat-pham-game/ngoc/ngoc-toc.png
+  giao-dien/vat-pham-game/phu-linh/de-phu.png
+  giao-dien/vat-pham-game/phu-linh/hoang-phu.png
+  giao-dien/vat-pham-game/phu-linh/ma-phu.png
+  giao-dien/vat-pham-game/phu-linh/thanh-phu.png
+  giao-dien/vat-pham-game/phu-linh/tien-phu.png
+  giao-dien/vat-pham-game/phu-linh/ton-phu.png
+  giao-dien/vat-pham-game/phu-linh/vuong-phu.png
+
+CON LAI CHUA LAM (de xuat lan sau):
+  - tuyet-de-freeze.webp (1.5 MB) nam trong heros/tuyet-de/tuyet-de.bin nhung game khong goi: dong goi lai bang tools/dong-goi-tuong.cmd khi bo.
+  - tools/dong-goi-giao-dien.py: regex tim importScripts('./extra-assets-sw.js') khong khop dong 2 tham so hien tai cua hero-binary-sw.js,
+    va chua cap nhat EXTRA_PACK_VERSIONS -> chay tool nay se loi/lech. Can sua truoc khi dung lai.
+  - game.js 1.25 MB: bat gzip/brotli khi deploy (nen con ~370 KB).
