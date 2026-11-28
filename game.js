@@ -3486,6 +3486,7 @@ function addAccExp(n) {
       document.getElementById('eq-body').innerHTML = html;
     }
     function resetHeroProgress() {
+      if (BLANK_START) return scToast('Tiến trình tướng do máy chủ quản lý. Chỉ Admin được đặt lại.');
       if (!confirm('Đặt lại cấp, sao, kỹ năng và trang bị của TẤT CẢ tướng về ban đầu?')) return;
       eqBag = []; eqSave(); try { localStorage.removeItem('eq_reward_done'); } catch (e) {}
       heroProg = {}; saveJSON('hero_prog', heroProg); renderVoHiep(); renderHomeTeam();
