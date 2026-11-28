@@ -11648,13 +11648,22 @@ function qsSt() {
 const qsPts = s => QS_TASKS.reduce((a, t) => a + ((s.p[t[0]] || 0) >= t[2] ? t[3] : 0), 0);
 function qsAdd(id, n) { try { const s = qsSt(), t = QS_TASKS.find(x => x[0] === id); s.p[id] = Math.min(t[2], (s.p[id] || 0) + (n || 1)); saveJSON('quest_state', s); } catch (e) {} }
 function qsKho(name, ico, qty) { if (name === '@gold') { gold += qty; resSave(); return; } const k = gdSt(); const s = gdSt(); (s.kho[name] = s.kho[name] || { ico, qty: 0 }).qty += qty; gdSave(s); }
-function openQuest() { renderQuest(); switchScreen('quest'); }
+function mhQuestView(){
+  const v=mhVerifiedRewardView;
+  if(!v||v.key!==mhVerifiedRewardKey()||v.day!==mhVerifiedDay()||!v.quest)return null;
+  return v.quest;
+}
+function mhQuestTaskSupported(t){return t[5]?['pve','rec','eq','bd','skill','login'].includes(t[5]):['gh','rec','rec2','eq','bd','bd2'].includes(t[0]);}
+function mhQuestTaskCount(t,q){return Number((t[5]?q.tr?.[t[5]]:q.p?.[t[0]])||0);}
+async function mhQuestRefresh(){try{await mhVerifiedRewardRefresh();if(document.getElementById('screen-quest')?.classList.contains('active'))renderQuest();}catch(e){scToast(e.message||'Không tải được điểm máy chủ');}}
+function openQuest() { renderQuest(); switchScreen('quest'); if(BLANK_START)mhQuestRefresh(); }
 function renderQuest() {
-  const s = qsSt(), pts = qsPts(s);
+  const q=BLANK_START?mhQuestView():null;
+  const s=BLANK_START?(q||{p:{},claimed:{}}):qsSt(), pts=BLANK_START?(q?.points||0):qsPts(s);
   document.getElementById('qs-chests').innerHTML = `<div class="qs-bar"><i style="width:${Math.min(100, pts / QS_MAX * 100)}%"></i></div>` + QS_CHESTS.map(([th]) => { const st = s.claimed[th] ? 'done' : pts >= th ? 'ready' : '';
     return `<div class="qs-ch ${st}" style="left:${th / QS_MAX * 100 * .86 + 3}%" onclick="qsChest(${th})"><span>🎁</span><small>${th}Điểm</small></div>`; }).join('');
-  document.getElementById('qs-list').innerHTML = `<div class="dv-uy">Điểm Tích Cực: ${pts}/${QS_MAX}</div>` + QS_TASKS.map(t => { const v = s.p[t[0]] || 0, ok = v >= t[2];
-    return `<div class="qs-row ${ok ? 'ok' : ''}" onclick="qsGo('${t[0]}')"><div><b>${t[1]}</b><div>${v}/${t[2]}lần</div></div><div class="qs-pt">🎯 +${t[3]}<small>${ok ? 'Đã xong' : 'Tích Cực'}</small></div></div>`; }).join('');
+  document.getElementById('qs-list').innerHTML = `<div class="dv-uy">Điểm Tích Cực: ${pts}/${QS_MAX}${BLANK_START?(q?' (máy chủ)':' (đang tải)'):''}</div>${BLANK_START?'<div style="padding:8px">Chỉ tính giao dịch đã xác minh. Quét ải được tính; trận đánh thường và một số hoạt động chưa xác minh.</div>':''}` + QS_TASKS.map(t => { const supported=!BLANK_START||mhQuestTaskSupported(t),v=BLANK_START?(q&&supported?mhQuestTaskCount(t,q):0):(s.p[t[0]]||0),ok=supported&&v>=t[2];
+    return `<div class="qs-row ${ok ? 'ok' : ''}" onclick="qsGo('${t[0]}')"><div><b>${t[1]}</b><div>${v}/${t[2]}lần</div></div><div class="qs-pt">🎯 +${t[3]}<small>${!supported?'Chưa xác minh':ok?'Đã xong':'Tích Cực'}</small></div></div>`; }).join('');
 }
 /* Bấm vào thanh nhiệm vụ -> chuyển tới đúng màn để làm */
 const QS_GO = {
@@ -11673,12 +11682,14 @@ function qsGo(id) {
 }
 function qsManual(id) { if (confirm('Chế độ này chưa mở trong game. Tạm tính hoàn thành nhiệm vụ?')) { qsAdd(id, 99); renderQuest(); } }
 function qsChest(th) {
-  const s = qsSt(), c = QS_CHESTS.find(x => x[0] === th); if (!c) return; if (s.claimed[th]) return scToast('Đã nhận rồi');
-  const m = document.getElementById('qs-modal'), ok = qsPts(s) >= th;
+  const q=BLANK_START?mhQuestView():null;if(BLANK_START&&!q)return scToast('Chưa tải được điểm máy chủ');
+  const s = BLANK_START?q:qsSt(), c = QS_CHESTS.find(x => x[0] === th); if (!c) return; if (s.claimed[th]) return scToast('Đã nhận rồi');
+  const m = document.getElementById('qs-modal'), ok = (BLANK_START?q.points:qsPts(s)) >= th;
   m.innerHTML = `<div class="md-box"><div class="hd-name" style="text-align:center;color:#fde047">Quà Tích Cực (${th} điểm)</div><div class="qs-gifts">${c[1].map(g => { const i = rwInfo(g); return `<div>${i.ico}<em>${fmtN(i.n)}</em><small>${i.name}</small></div>`; }).join('')}</div>
     <div class="gs-act"><button style="margin:auto" ${ok ? '' : 'disabled'} onclick="qsClaim(${th})">${ok ? 'Nhận' : 'Chưa đủ điểm'}</button></div></div>`; m.style.display = 'flex';
 }
 function qsClaim(th) {
+  if(BLANK_START){const q=mhQuestView();if(!q||q.points<th||q.claimed[th]||!QS_CHESTS.some(x=>x[0]===th))return scToast('Chưa đủ điểm xác minh hoặc đã nhận');return mhLegacyProgress8({op:'questClaim',threshold:th});}
   const s = qsSt(), c = QS_CHESTS.find(x => x[0] === th); if (!c || s.claimed[th] || qsPts(s) < th) return;
   rwGrantAll(c[1]); const s2 = qsSt(); s2.claimed[th] = 1; saveJSON('quest_state', s2);
   document.getElementById('qs-modal').style.display = 'none'; renderQuest(); scToast('Đã nhận quà, xem trong Túi Đồ');
@@ -12464,6 +12475,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
   }
 
   window.dpBreak = function () {
+    if(BLANK_START)return mhLegacyProgress8({op:'dpBreak',id:dpHero});
     const id = dpHero, p = dpGet(id);
 
     if (p.bp >= DP_MAX) return renderDP('Đã đột phá tối đa.');
@@ -12548,6 +12560,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
   window.dpBdMode = function (m) { dpAdv = (m === 'a'); renderBD(); };
 
   window.dpTrain = function (times) {
+    if(BLANK_START)return mhLegacyProgress8({op:'dpTrain',id:dpHero,n:times,advanced:dpAdv});
     const id = dpHero, p = dpGet(id), cap = dpCap(p.bp);
 
     if (!hasKho()) return renderBD('Chưa nạp kho vật phẩm.');
