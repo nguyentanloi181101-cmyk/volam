@@ -9574,7 +9574,7 @@ var clAuth = null, clDb = null, clUser = null, clTimer = null, clDirty = false, 
 const clOwner = () => { try { return _lsGet.call(localStorage, 'cloud_owner') || ''; } catch (e) { return ''; } };
 const clSetOwner = u => { try { _lsSet.call(localStorage, 'cloud_owner', u); } catch (e) {} };
 // Đồng bộ xong -> sau 2,5 giây đăng lại đội hình Tỷ Võ mới (bỏ cờ stale do admin đặt khi reset / khôi phục)
-function clReadyOk(uid) { clReady = uid; clGate(false); clSetOwner(uid); clStartCtlPoll(); setTimeout(() => { try { clPublishPvp().catch(() => {}); } catch (e) {} }, 2500); if (clDirty && !clTimer) clTimer = setTimeout(clPush, 3000); }
+function clReadyOk(uid) { clReady = uid; clGate(false); clSetOwner(uid); clStartCtlPoll(); setTimeout(() => { try { clPublishPvp().catch(() => {}); } catch (e) {} }, 2500); if (clDirty) clScheduleSave(); }
 const clCfgOk = () => !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
 // MÀN CHỜ ĐỒNG BỘ: dữ liệu trên máy có thể là của bản cũ / đã bị admin reset. Chưa đồng bộ xong với đám mây thì
 // KHÔNG cho thấy dữ liệu máy (tránh nháy ra acc cũ rồi mới nhảy sang acc thật). Đồng bộ xong (hoặc lỗi / hết giờ) mới mở.
@@ -9600,11 +9600,23 @@ function clMsg(t, ok) { ['cl-msg', 'lg-msg', 'rg-msg'].forEach(id => { const e =
 
 // Mỗi khi game ghi dữ liệu -> đánh dấu thay đổi và tự đẩy lên đám mây sau 10 giây (không bị dời lại nếu đã hẹn giờ)
 let clSaveRevision = 0, clSaveFlight = null, clSaveConflict = false;
+const CL_SAVE_DELAY = 10000;
+let clSaveRetry = 0;
+function clScheduleSave(delay = CL_SAVE_DELAY) {
+  if (!clDirty || clTimer !== null || clSaveFlight || !clUser || !clDb || clWiping || clLocked || clSaveConflict || clReloading || mhClaimFlight || mhClaimPending(clUser.uid) || clReady !== clUser.uid) return;
+  clTimer = setTimeout(() => { clTimer = null; clPush(); }, delay);
+}
 const mh12BaseKey=uid=>'mh12_save_base_'+uid;
 function mh12Base(uid){try{const x=JSON.parse(_lsGet.call(localStorage,mh12BaseKey(uid)));return x&&Number.isSafeInteger(x.t)&&Number.isSafeInteger(x.ep)?x:null;}catch(e){return null;}}
 function mh12SetBase(uid,t,ep){if(t===null)_lsDel.call(localStorage,mh12BaseKey(uid));else _lsSet.call(localStorage,mh12BaseKey(uid),JSON.stringify({t,ep}));}
 function mh12Backup(uid){try{_lsSet.call(localStorage,'cloud_recovery_'+uid,JSON.stringify(svCollect()));return true;}catch(e){return false;}}
 function mh12ExportRecovery(){if(!clUser)return;const data=_lsGet.call(localStorage,'cloud_recovery_'+clUser.uid);if(!data)return clMsg('Không có bản khôi phục cục bộ.',false);const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='save-recovery-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function clExportCurrent() {
+  if (!clUser || clOwner() !== clUser.uid || clReloading || clWiping) return clMsg('Chưa xác định được chủ bản lưu cục bộ.', false);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(svCollect())], {type:'application/json'}));
+  const a = document.createElement('a'); a.href = url; a.download = 'save-current-' + Date.now() + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 let mh12Sdk=null;
 function mh12Functions(){if(!mh12Sdk)mh12Sdk=clLoadScript(CL_SDK+'firebase-functions-compat.js').catch(e=>{mh12Sdk=null;throw e;});return mh12Sdk;}
 async function mh12ResolveConflict(uid){
@@ -9618,10 +9630,10 @@ function clTouch() {
   clSaveRevision++;
   try { _lsSet.call(localStorage, 'cloud_local_t', String(Math.max(Date.now(), clLocalT() + 1))); } catch (e) {}
   clDirty = true;
-  if (clUser && !clTimer && !clSaveConflict) { clTimer = setTimeout(clPush, 1200); }
+  clScheduleSave(clSaveRetry || CL_SAVE_DELAY);
 }
-Storage.prototype.setItem = function (k, v) { if (clWiping && this === localStorage && SV_KEYS.indexOf(k) >= 0) return; _lsSet.call(this, k, v); if (this === localStorage && SV_KEYS.indexOf(k) >= 0) clTouch(); };
-Storage.prototype.removeItem = function (k) { if (clWiping && this === localStorage && SV_KEYS.indexOf(k) >= 0) return; _lsDel.call(this, k); if (this === localStorage && SV_KEYS.indexOf(k) >= 0) clTouch(); };
+Storage.prototype.setItem = function (k, v) { const tracked = this === localStorage && SV_KEYS.indexOf(k) >= 0; if (clWiping && tracked) return; const before = tracked ? _lsGet.call(this, k) : null; _lsSet.call(this, k, v); if (tracked && before !== _lsGet.call(this, k)) clTouch(); };
+Storage.prototype.removeItem = function (k) { const tracked = this === localStorage && SV_KEYS.indexOf(k) >= 0; if (clWiping && tracked) return; const before = tracked ? _lsGet.call(this, k) : null; _lsDel.call(this, k); if (tracked && before !== null) clTouch(); };
 
 function clLoadScript(src) {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(s); });
@@ -9702,29 +9714,62 @@ async function clLogout() {
   location.reload();
 }
 
+// SPARK CLOSED TEST: save directly through Firestore; no callable or billing required.
+// The transaction and matching rules protect ownership/version/epoch, not item values.
+function clSaveError(code, message) { const e = new Error(message); e.code = code; return e; }
+async function clWriteSpark(uid, sid, ep, base, data) {
+  if (!sid || sid.length > 100 || !Number.isSafeInteger(ep) || ep < 0 || (base && base.ep !== ep)) throw clSaveError('save-conflict', 'Phiên bản hoặc phiên đăng nhập không hợp lệ.');
+  if (new TextEncoder().encode(JSON.stringify(data)).length > 750000) throw clSaveError('save-too-large', 'Bản lưu vượt 750 KB.');
+  const ref = clDb.collection('saves').doc(uid);
+  const ctl = clDb.collection('account_ctl').doc(uid);
+  const session = clDb.collection('sessions').doc(uid);
+  const expectedT = base?.t ?? null;
+  return clDb.runTransaction(async tx => {
+    const [c, se, snap] = await Promise.all([tx.get(ctl), tx.get(session), tx.get(ref)]);
+    const control = c.data() || {};
+    if (control.locked === true) throw clSaveError('save-locked', 'Tài khoản đã bị khóa.');
+    if (se.data()?.sid !== sid) throw clSaveError('save-session', 'Phiên đăng nhập đã thay đổi.');
+    if ((control.epoch ?? 0) !== ep) throw clSaveError('save-conflict', 'Epoch đã thay đổi.');
+    if (!clUser || clUser.uid !== uid || clSidGet() !== sid || clWiping || clReloading || clLocked || clSaveConflict || clEp !== ep) throw clSaveError('save-session', 'Phiên lưu không còn hiệu lực.');
+    const current = snap.exists ? snap.data() : null;
+    if ((current?.t ?? null) !== expectedT || (current && (!Number.isSafeInteger(current.t) || (current.ep ?? 0) !== ep))) throw clSaveError('save-conflict', 'Bản lưu máy chủ đã thay đổi.');
+    const t = Math.max(Date.now(), (expectedT ?? 0) + 1);
+    if (!Number.isSafeInteger(t)) throw clSaveError('save-conflict', 'Phiên bản lưu không hợp lệ.');
+    tx.set(ref, {t, ep, data, sid, prevT:expectedT});
+    return t;
+  });
+}
 async function clPush() {
-  if (!clUser || !clDb || clWiping || clLocked || clSaveConflict || mhClaimFlight || mhClaimPending(clUser.uid) || clReady !== clUser.uid) return false;
-  if (clSaveFlight) { const ok = await clSaveFlight; return clDirty && ok ? clPush() : ok; }
   clearTimeout(clTimer); clTimer = null;
-  const uid = clUser.uid, rev = clSaveRevision, ep = clEp, sid=clSidGet(), base=mh12Base(uid);
+  if (!clUser || !clDb || clWiping || clLocked || clSaveConflict || clReloading || mhClaimFlight || mhClaimPending(clUser.uid) || clReady !== clUser.uid || clOwner() !== clUser.uid) return false;
+  if (clSaveFlight) { const ok = await clSaveFlight; return clDirty && ok ? clPush() : ok; }
+  const uid = clUser.uid, rev = clSaveRevision, ep = clEp, sid = clSidGet(), base = mh12Base(uid);
   const data = svCollect().data;
   clSaveFlight = (async () => {
     try {
-      await mh12Functions();
-      const result=await firebase.app().functions('us-central1').httpsCallable('saveProgressTest')({expectedT:base?.t??null,ep,sid,data});
-      const t=result.data?.t;if(!Number.isSafeInteger(t))throw Error('Invalid save response');
-      if (!clUser || clUser.uid !== uid || clWiping || clSidGet()!==sid) return false;
+      const t = await clWriteSpark(uid, sid, ep, base, data);
+      if (!clUser || clUser.uid !== uid || clWiping || clReloading || clLocked || clSidGet() !== sid || clEp !== ep) return false;
       mh12SetBase(uid,t,ep);
+      clSaveRetry = 0;
       if (clSaveRevision === rev) { _lsSet.call(localStorage, 'cloud_local_t', String(t)); clDirty = false; } else { _lsSet.call(localStorage,'cloud_local_t',String(Math.max(clLocalT(),t+1))); }
       clSetOwner(uid);
       clPublishPvp().catch(() => {});
       clSnap(data, t).catch(() => {});
       clMsg(clDirty ? '☁️ Đang lưu thay đổi mới...' : '☁️ Đã lưu lên đám mây ' + new Date().toLocaleTimeString());
       return true;
-    } catch (e) { clDirty = true; if(e?.code==='functions/aborted'){await mh12ResolveConflict(uid);return false;} if (e && (e.code === 'permission-denied'||e.code==='functions/permission-denied')) {clCheckCtl();} clMsg(clErr(e), false); return false; }
+    } catch (e) {
+      if (!clUser || clUser.uid !== uid || clWiping || clReloading || clLocked || clSidGet() !== sid) return false;
+      clDirty = true;
+      if (e?.code === 'save-conflict') { await mh12ResolveConflict(uid); return false; }
+      if (e?.code === 'save-session') { clMsg('Phiên đăng nhập đã thay đổi. Hãy xuất bản lưu và kiểm tra phiên.', false); clSaveConflict = true; mh12Backup(uid); return false; }
+      if (e?.code === 'save-locked' || e?.code === 'permission-denied') { await clCheckCtl(); }
+      clSaveRetry = Math.min(60000, clSaveRetry ? clSaveRetry * 2 : 10000);
+      clMsg('Chưa lưu đám mây: ' + (e?.message || e?.code || 'Lỗi kết nối') + '. Game sẽ tự thử lại.', false);
+      return false;
+    }
   })();
   try { return await clSaveFlight; }
-  finally { clSaveFlight = null; if (clDirty && !clTimer && !clWiping && !clSaveConflict && clUser && clReady === clUser.uid) clTimer = setTimeout(clPush, 2500); }
+  finally { clSaveFlight = null; clScheduleSave(clSaveRetry || CL_SAVE_DELAY); }
 }
 // Đăng "ảnh chụp" đội hình Tỷ Võ (chỉ số đã tính đủ trang bị / Bảo Vật / cộng dồn Tỷ Võ) để tài khoản khác đấu được với mình
 async function clPublishPvp() {
@@ -9852,6 +9897,7 @@ async function clSnap(data, t) {
   }
 }
 function clApplyCloud(cloud, uid) {
+  clearTimeout(clTimer); clTimer = null; clReady = '';
   try {
     // Chuyển dữ liệu Linh Thú cũ chỉ khi đúng chủ tài khoản và không có reset/khôi phục của Admin.
     const legacyLT = {}, cloudData = cloud.data || {};
@@ -9920,7 +9966,7 @@ function clRender() {
   } else if (clUser) {
     const n = (clUser.email || '').replace(CL_DOMAIN, '');
     box.innerHTML = '<div class="cl-status">Đang đăng nhập: <b>' + n + '</b><br>Tiến trình tự động lưu lên đám mây sau 10 giây kể từ khi thay đổi.</div>' +
-      '<div class="md-acts"><button class="btn-attack" onclick="clPush()">☁️ Lưu ngay</button><button class="btn-close-battle" onclick="clLogout()">Đăng xuất</button></div>' + '<button class="btn-attack" onclick="mh12ExportRecovery()">Xuất bản lưu khôi phục</button>';
+      '<div class="md-acts"><button class="btn-attack" onclick="clPush()">☁️ Lưu ngay</button><button class="btn-close-battle" onclick="clLogout()">Đăng xuất</button></div>' + '<button class="btn-attack" onclick="mh12ExportRecovery()">Xuất bản lưu khôi phục</button><button class="btn-attack" onclick="clExportCurrent()">Xuất tiến trình hiện tại</button>';
   } else {
     box.innerHTML = '<div class="cl-status">Tạo tài khoản (hoặc đăng nhập) để chơi tiếp trên mọi máy và mọi web.</div>' +
       '<input class="cl-in" id="cl-user" placeholder="Tên tài khoản (a-z, 0-9, _)" autocapitalize="none" autocomplete="username" maxlength="20">' +
@@ -9931,6 +9977,7 @@ function clRender() {
 // Khi rời trang / chuyển tab: đẩy dữ liệu chưa lưu
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && clDirty && clUser) clPush(); else if (document.visibilityState === 'visible' && clUser) clCheckCtl(); });
 window.addEventListener('pagehide', () => { if (clDirty && clUser) clPush(); });
+window.addEventListener('online', () => { if (clDirty && clUser && !clSaveFlight) { clearTimeout(clTimer); clTimer = null; clScheduleSave(1000); } });
 
 ;
 /* === js/cloud/login-screen.js === */

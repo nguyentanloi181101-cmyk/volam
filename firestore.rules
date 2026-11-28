@@ -17,11 +17,105 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /game_config/{id} { allow read: if true; allow write: if admin(); }
-    // CLOSED TEST ONLY: trusted testers can still modify local game state.
+    // SPARK CLOSED TEST ONLY: own-save writes; item values are NOT authoritative.
+    function sparkSaveData(d) {
+      return d is map && d.keys().hasOnly([
+          'pve_progress', 'team_ids', 'team_slots', 'team_cap', 'hero_stat_ov', 'hero_role',
+          'hero_prog', 'acc_level', 'acc_exp', 'player_name', 'ts_bag', 'ts_shards',
+          'lt_bag', 'lt_shards', 'eq_bag', 'eq_lv', 'eq_mount', 'eq_reward_done',
+          'auto_battle', 'pvp_state', 'audio_set', 'sta_state', 'gold_val', 'silver_val',
+          'rice_val', 'mail_state', 'ham_claimed', 'ham_spent', 'hero_shards', 'rec_state',
+          'guild_state', 'quest_state', 'giftcode_used', 'blank_start', 'hero_owned', 'ky_state',
+          'luan_state', 'td_state', 'eq_gem', 'ev_login', 'support_ids', 'thandan_val',
+          'tiendan_val', 'battle_slow', 'hang_state', 'tower_state', 'lk_state', 'bk_state',
+          'dt_state', 'tr_state', 'hero_exp', 'km_prog', 'dp_prog', 'cp_prog',
+          'lut_prog', 'shop_state', 'mh_luan_milestones', 'mh_recruit_pity', 'mh_pve2', 'mh4_reports',
+          'mh4_guild_log'
+        ])
+        && d.get('pve_progress', '') is string
+        && d.get('team_ids', '') is string
+        && d.get('team_slots', '') is string
+        && d.get('team_cap', '') is string
+        && d.get('hero_stat_ov', '') is string
+        && d.get('hero_role', '') is string
+        && d.get('hero_prog', '') is string
+        && d.get('acc_level', '') is string
+        && d.get('acc_exp', '') is string
+        && d.get('player_name', '') is string
+        && d.get('ts_bag', '') is string
+        && d.get('ts_shards', '') is string
+        && d.get('lt_bag', '') is string
+        && d.get('lt_shards', '') is string
+        && d.get('eq_bag', '') is string
+        && d.get('eq_lv', '') is string
+        && d.get('eq_mount', '') is string
+        && d.get('eq_reward_done', '') is string
+        && d.get('auto_battle', '') is string
+        && d.get('pvp_state', '') is string
+        && d.get('audio_set', '') is string
+        && d.get('sta_state', '') is string
+        && d.get('gold_val', '') is string
+        && d.get('silver_val', '') is string
+        && d.get('rice_val', '') is string
+        && d.get('mail_state', '') is string
+        && d.get('ham_claimed', '') is string
+        && d.get('ham_spent', '') is string
+        && d.get('hero_shards', '') is string
+        && d.get('rec_state', '') is string
+        && d.get('guild_state', '') is string
+        && d.get('quest_state', '') is string
+        && d.get('giftcode_used', '') is string
+        && d.get('blank_start', '') is string
+        && d.get('hero_owned', '') is string
+        && d.get('ky_state', '') is string
+        && d.get('luan_state', '') is string
+        && d.get('td_state', '') is string
+        && d.get('eq_gem', '') is string
+        && d.get('ev_login', '') is string
+        && d.get('support_ids', '') is string
+        && d.get('thandan_val', '') is string
+        && d.get('tiendan_val', '') is string
+        && d.get('battle_slow', '') is string
+        && d.get('hang_state', '') is string
+        && d.get('tower_state', '') is string
+        && d.get('lk_state', '') is string
+        && d.get('bk_state', '') is string
+        && d.get('dt_state', '') is string
+        && d.get('tr_state', '') is string
+        && d.get('hero_exp', '') is string
+        && d.get('km_prog', '') is string
+        && d.get('dp_prog', '') is string
+        && d.get('cp_prog', '') is string
+        && d.get('lut_prog', '') is string
+        && d.get('shop_state', '') is string
+        && d.get('mh_luan_milestones', '') is string
+        && d.get('mh_recruit_pity', '') is string
+        && d.get('mh_pve2', '') is string
+        && d.get('mh4_reports', '') is string
+        && d.get('mh4_guild_log', '') is string;
+    }
+    function sparkSave(uid) {
+      let d = request.resource.data;
+      let session = /databases/$(database)/documents/sessions/$(uid);
+      return own(uid) && tester() && epoch(uid)
+        && d.keys().hasAll(['t','ep','data','sid','prevT'])
+        && d.keys().hasOnly(['t','ep','data','sid','prevT'])
+        && d.t is int && d.t > 0 && d.t <= request.time.toMillis() + 300000
+        && d.ep is int && d.ep >= 0
+        && d.sid is string && d.sid.size() > 0 && d.sid.size() <= 100
+        && exists(session) && get(session).data.sid == d.sid
+        && sparkSaveData(d.data);
+    }
     match /saves/{uid} {
       allow get: if admin() || (own(uid) && tester());
       allow list, delete: if admin();
-      allow create, update: if admin(); // saveProgressTest callable validates session and expected version.
+      // Preserve existing admin privileges; ordinary testers may write ONLY their own save.
+      allow create: if admin() || (sparkSave(uid) && request.resource.data.prevT == null);
+      allow update: if admin() || (sparkSave(uid)
+        && resource.data.t is int && request.resource.data.prevT is int
+        && request.resource.data.prevT == resource.data.t
+        && request.resource.data.t > resource.data.t
+        && resource.data.get('ep', 0) == request.resource.data.ep);
     }
     match /sessions/{uid} {
       allow get: if own(uid) || admin(); allow list: if admin();
