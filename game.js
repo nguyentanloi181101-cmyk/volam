@@ -9604,7 +9604,7 @@ var clAuth = null, clDb = null, clUser = null, clTimer = null, clDirty = false, 
 const clOwner = () => { try { return _lsGet.call(localStorage, 'cloud_owner') || ''; } catch (e) { return ''; } };
 const clSetOwner = u => { try { _lsSet.call(localStorage, 'cloud_owner', u); } catch (e) {} };
 // Đồng bộ xong -> sau 2,5 giây đăng lại đội hình Tỷ Võ mới (bỏ cờ stale do admin đặt khi reset / khôi phục)
-function clReadyOk(uid) { clReady = uid; clGate(false); clSetOwner(uid); clStartCtlPoll(); setTimeout(() => { try { clPublishPvp().catch(() => {}); } catch (e) {} }, 2500); if (clDirty) clScheduleSave(); }
+function clReadyOk(uid) { clReady = uid; setTimeout(()=>{if(clUser?.uid===uid)mhVerifiedRewardRefresh().catch(()=>{});},3000); clGate(false); clSetOwner(uid); clStartCtlPoll(); setTimeout(() => { try { clPublishPvp().catch(() => {}); } catch (e) {} }, 2500); if (clDirty) clScheduleSave(); }
 const clCfgOk = () => !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
 // MÀN CHỜ ĐỒNG BỘ: dữ liệu trên máy có thể là của bản cũ / đã bị admin reset. Chưa đồng bộ xong với đám mây thì
 // KHÔNG cho thấy dữ liệu máy (tránh nháy ra acc cũ rồi mới nhảy sang acc thật). Đồng bộ xong (hoặc lỗi / hết giờ) mới mở.
@@ -11700,17 +11700,34 @@ function evWindow(e) { const n = Date.now(); return e.from && n < e.from ? 'wait
 const EV_SLOTS = 5;
 const evKind = e => (e.id === 'free' && e.kind !== 'soon') ? 'login' : e.kind;
 const evRows = e => { const R = Array.isArray(e.rows) && e.rows.length ? e.rows : [{}, {}, {}, {}, {}, {}, {}]; return R.map(r => rwList((r || {}).gifts).slice(0, EV_SLOTS)); };
-function evLoginSt(e) {   // đếm số ngày đăng nhập (mỗi ngày +1 khi trong thời gian sự kiện)
-  const all = loadJSON('ev_login') || {}, sk = String(e.from || 0);
-  let o = all[e.id]; if (!o || o.sk !== sk) o = { sk, days: 0, last: '', claimed: {} };
-  const today = new Date().toDateString();
-  if (o.last !== today && evWindow(e) === 'ok') { o.last = today; o.days++; }
-  o.claimed = o.claimed || {}; all[e.id] = o; saveJSON('ev_login', all); return o;
+let mhVerifiedRewardView=null, mhVerifiedRewardFlight=null;
+function mhVerifiedRewardKey(){return clUser?.uid+'|'+clEp+'|'+clSidGet();}
+function mhVerifiedDay(){return new Date(Date.now()+7*3600000).toISOString().slice(0,10);}
+async function mhVerifiedRewardRefresh(){
+ if(!BLANK_START||!clUser||clReady!==clUser.uid||clOwner()!==clUser.uid||clLocked||clSaveConflict||clWiping||clReloading||mhClaimPending(clUser.uid)||!mh12Base(clUser.uid))return null;
+ const key=mhVerifiedRewardKey();
+ if(mhVerifiedRewardFlight?.key===key)return mhVerifiedRewardFlight.promise;
+ const promise=(async()=>{await mh12Functions();const r=await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyRewardStatus',ep:clEp,sid:clSidGet()});
+  if(key!==mhVerifiedRewardKey()||clWiping||clReloading)return null;
+  if(!r?.data||typeof r.data.day!=='string'||!r.data.login)throw Error('Không tải được dữ liệu quà từ máy chủ');
+  mhVerifiedRewardView={key,at:Date.now(),...r.data};evBadgeUpdate();return mhVerifiedRewardView;
+ })();mhVerifiedRewardFlight={key,promise};
+ try{return await promise;}finally{if(mhVerifiedRewardFlight?.promise===promise)mhVerifiedRewardFlight=null;}
+}
+function evLoginSt(e) {
+ const sk=String(e.from||0);
+ if(BLANK_START){const v=mhVerifiedRewardView;const o=v?.key===mhVerifiedRewardKey()&&v.day===mhVerifiedDay()?v.login[e.id]:null;return o?.sk===sk?o:{sk,days:0,last:'',claimed:{}};}
+ const all=loadJSON('ev_login')||{};let o=all[e.id];if(!o||o.sk!==sk)o={sk,days:0,last:'',claimed:{}};
+ const today=new Date().toDateString();if(o.last!==today&&evWindow(e)==='ok'){o.last=today;o.days++;}o.claimed=o.claimed||{};all[e.id]=o;saveJSON('ev_login',all);return o;
 }
 const evLoginReady = e => { const o = evLoginSt(e); return evRows(e).some((g, i) => g.length && o.days >= i + 1 && !o.claimed[i]); };
 const evReady = (s, e) => { if (evWindow(e) !== 'ok') return false; const k = evKind(e); if (k === 'login') return evLoginReady(e); return (k === 'daily' || k === 'once') && rwList(e.gifts).length && !evClaimed(s, e); };
 const evRange = e => { const f = t => { const d = new Date(t); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); }; return e.from && e.to ? f(e.from) + ' - ' + f(e.to) : e.from ? 'Từ ' + f(e.from) : e.to ? 'Đến ' + f(e.to) : ''; };
-function openEvLogin(e) {
+async function mhOpenVerifiedLogin(e){
+ try{const v=await mhVerifiedRewardRefresh();if(!v)return scToast('Hãy đồng bộ tài khoản trước');openEvLogin(e,true);}catch(err){scToast(err.message||'Không tải được quà đăng nhập');}
+}
+function openEvLogin(e, verified=false) {
+  if(BLANK_START&&!verified)return mhOpenVerifiedLogin(e);
   const o = evLoginSt(e), rows = evRows(e), m = document.getElementById('qs-modal'), esc = x => String(x).replace(/[<>&"]/g, '');
   if (!document.getElementById('ev-login-css')) { const st = document.createElement('style'); st.id = 'ev-login-css'; st.textContent = '.evl-box{max-width:460px;width:94%}.evl-list{max-height:70vh;overflow-y:auto;padding:2px 2px 6px}.evl-row{background:rgba(0,0,0,.35);border:2px solid #8b6b2e;border-radius:10px;padding:6px 8px;margin:8px 0}.evl-t{font-weight:900;color:#fde68a;font-size:13px;margin-bottom:5px}.evl-t b.ok{color:#4ade80}.evl-t b.no{color:#f87171}.evl-line{display:flex;gap:5px;align-items:stretch}.evl-slot{flex:1 1 0;min-width:0;aspect-ratio:1/1;background:rgba(0,0,0,.45);border:1px solid #6b5a3a;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:800;overflow:hidden}.evl-slot.empty{opacity:.55}.evl-slot .ic{font-size:22px;line-height:1.1}.evl-slot .ic img{height:26px;width:auto}.evl-slot .ic .hero-img{width:28px;height:28px}.evl-slot .ic .eq-img{height:28px;width:auto;max-width:100%}.evl-slot small{font-size:8px;font-weight:600;opacity:.85;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.evl-btn{flex:0 0 74px;border:2px solid #14532d;border-radius:9px;background:linear-gradient(#16a34a,#14532d);color:#fff;font-weight:900;font-size:13px;cursor:pointer}.evl-btn:disabled{background:#1f2937;border-color:#374151;color:#9ca3af;cursor:default}'; document.head.appendChild(st); }
   const slot = r => { if (!r) return '<div class="evl-slot empty"></div>'; const i = rwInfo(r); return `<div class="evl-slot" title="${esc(i.name)}"><span>x${fmtN(i.n)}</span><span class="ic">${i.ico}</span><small>${esc(i.name)}</small></div>`; };
@@ -11723,6 +11740,7 @@ function openEvLogin(e) {
   m.style.display = 'flex';
 }
 function evLoginClaim(id, i) {
+  if(BLANK_START)return mhLegacyProgress8({op:'loginClaim',id,index:i});
   const e = evList().find(x => String(x.id).replace(/'/g, '') === id); if (!e || evWindow(e) !== 'ok') return;
   const o = evLoginSt(e), g = evRows(e)[i]; if (!g || !g.length || o.days < i + 1 || o.claimed[i]) return;
   o.claimed[i] = 1; const all = loadJSON('ev_login') || {}; all[e.id] = o; saveJSON('ev_login', all);
@@ -14296,3 +14314,6 @@ function mhInstallLegacyProgress8(){
   wrapped.__legacyProgress8=wrapped.__skb=wrapped.__tao=1;window.upgradeHero=wrapped;
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mhInstallLegacyProgress8);else mhInstallLegacyProgress8();
+
+// Register the first authenticated visit after midnight, without changing the save version.
+setInterval(()=>{if(document.visibilityState==='visible'&&BLANK_START&&(!mhVerifiedRewardView||mhVerifiedRewardView.key!==mhVerifiedRewardKey()||mhVerifiedRewardView.day!==mhVerifiedDay()))mhVerifiedRewardRefresh().catch(()=>{});},60000);
