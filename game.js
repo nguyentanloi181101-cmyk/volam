@@ -13785,45 +13785,9 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
 (function () {
   const mc = document.querySelector('.main-content'); if (!mc) return;
   const $ = id => document.getElementById(id);
-  const HOUR = 3600e3;
-  const st = (() => { const o = loadJSON('shop_state'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; })();   // { h: số giờ, bought: [bool × 9] }
-  const save = () => saveJSON('shop_state', st);
   if (typeof SV_KEYS !== 'undefined' && SV_KEYS.indexOf('shop_state') < 0) SV_KEYS.push('shop_state');
-  const hourIdx = () => Math.floor(Date.now() / HOUR);
   const pad = n => String(n).padStart(2, '0');
   const clk = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return pad(Math.floor(t / 3600)) + ':' + pad(Math.floor(t % 3600 / 60)) + ':' + pad(t % 60); };
-
-  /* ---- Đơn giá (vàng / 1 cái). Sửa số ở đây hoặc admin: shop.price ---- */
-  const PRICE_DEF = {
-    heroShard: 6000, heroShardPurple: 12000, tsShard: 5000, ltShard: 4000,
-    'Thú Hồn': 800, 'Thú Linh': 3000, 'Đá Nữ Oa': 2500, 'Dị Linh': 6000, 'Đào Tiên': 3000, 'Đào Tiên Vương': 12000, 'Tử Linh Thạch': 5000,
-    'Lá Linh': 1000, 'Hộp Linh': 3000, 'Hộp Tinh': 6000, 'Ngọc Tím': 5000, 'Hỏa Thạch': 2000,
-    'Linh Phách': 1000, 'Thần Phách': 5000, 'Tiên Phách': 20000, 'Yếu Quyết': 3000, 'Bí Kíp': 6000, 'Vô Tự Thiên Thư': 20000,
-    'Bảo Đan': 8000, 'Huyền Đan': 15000, 'Kim Đan': 30000, 'Đế Đan': 60000, 'Viên Thể Lực': 500
-  };
-  const ITEMS = Object.keys(PRICE_DEF).filter(k => !/^(heroShard|heroShardPurple|tsShard|ltShard|Viên Thể Lực)$/.test(k));   // vật phẩm không có mảnh → bán nguyên cái
-  const unit = (k, d) => { let o = {}; try { o = cfgGet('shop.price', {}) || {}; } catch (e) {} const v = Number(o[k]); return (isFinite(v) && v > 0) ? v : (d !== undefined ? d : PRICE_DEF[k]); };
-
-  /* ---- Sinh 9 ô theo giờ (cùng 1 giờ thì ra giống nhau) ---- */
-  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  function genOffers(h) {
-    const rnd = rng(h * 2654435761 ^ 0x9E3779B9), pick = a => a[Math.floor(rnd() * a.length)];
-    const heroes = (typeof HEROES !== 'undefined' ? HEROES : []).filter(x => x && x.id !== undefined).map(x => x.id);
-    const ts = (typeof TS_DEFS !== 'undefined') ? Object.keys(TS_DEFS).map(Number) : [], lt = (typeof LT_DEFS !== 'undefined') ? Object.keys(LT_DEFS).map(Number) : [];
-    const out = [], used = {}; let guard = 0;
-    while (out.length < 9 && guard++ < 400) {
-      const x = rnd(); let r, u, key;
-      if (x < 0.40 && heroes.length) { const id = pick(heroes); key = 'h' + id; r = { t: 'shard', id, n: 1 + Math.floor(rnd() * 3) }; u = (HERO_BORDER[id] === 'purple') ? unit('heroShardPurple') : unit('heroShard'); }
-      else if (x < 0.60 && ts.length) { const id = pick(ts); key = 't' + id; r = { t: 'tsshard', id, n: 1 + Math.floor(rnd() * 3) }; u = unit('tsShard'); }
-      else if (x < 0.75 && lt.length) { const id = pick(lt); key = 'l' + id; r = { t: 'ltshard', id, n: 1 + Math.floor(rnd() * 3) }; u = unit('ltShard'); }
-      else { const name = pick(ITEMS); key = 'i' + name; r = { t: 'item', name, n: 1 }; u = unit(name); }
-      if (used[key]) continue; used[key] = 1;
-      const f = 0.9 + rnd() * 0.2;   // giá dao động ±10% mỗi lần làm mới
-      out.push({ r, price: Math.max(100, Math.round(u * r.n * f / 100) * 100) });
-    }
-    return out;
-  }
-  function sync() { const h = hourIdx(); if (st.h !== h) { st.h = h; st.bought = []; save(); } }
 
   /* ---- Giao diện ---- */
   const css = document.createElement('style');
@@ -13850,25 +13814,58 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
   const LEFT = [21.0, 46.1, 71.4], TOP = [25.9, 44.4, 63.0];
   const goldIco = () => { try { return icoImg('gold'); } catch (e) { return '🪙'; } };
   const fm = n => { try { return fmtN(n); } catch (e) { return String(n); } };
-  let offers = [];
-  function render() {
-    sync(); offers = genOffers(st.h);
+  let offers = [], shopView = null, shopOffset = 0, shopUid = null, shopLoading = false, shopBusy = false;
+  const shopReady = () => clUser && clDb && clReady === clUser.uid && clOwner() === clUser.uid && !clLocked && !clSaveConflict && !clWiping && !clReloading && !mhClaimPending(clUser.uid);
+  const shopReward = o => o.kind === 'item' ? {t:'item',name:o.name,n:o.n} : {t:{hero:'shard',treasure:'tsshard',pet:'ltshard'}[o.kind],id:o.id,n:o.n};
+  const shopRemaining = () => shopView ? shopView.expiresAt - (Date.now()+shopOffset) : 0;
+  const shopBack = '<button class="sh-back" onclick="switchScreen(\'home\')">◀ Về</button>';
+  function paintShop(message) {
     const cells = offers.map((o, i) => {
-      const inf = rwInfo(o.r), sold = !!(st.bought || [])[i], can = gold >= o.price;
+      const inf = rwInfo(shopReward(o)), sold = o.bought, can = gold >= o.price;
       return `<div class="sh-c ${sold ? 'sold' : ''}" style="left:${LEFT[i % 3]}%;top:${TOP[Math.floor(i / 3)]}%" onclick="shBuy(${i})"><div class="sh-ic">${inf.ico}<span class="sh-q">×${fm(inf.n)}</span></div><div class="sh-n">${inf.name}</div><div class="sh-p ${!sold && !can ? 'no' : ''}">${sold ? 'Đã mua' : goldIco() + fm(o.price)}</div></div>`;
     }).join('');
-    sc.innerHTML = `<div class="sh-wrap"><button class="sh-back" onclick="switchScreen('home')">◀ Về</button><button type="button" style="position:absolute;right:2%;bottom:2%;z-index:8;padding:6px 9px;background:#17344b;color:#fff;border:1px solid #d4af37;border-radius:6px" onclick="mh7Shop()">Server TEST</button><div class="sh-tm">Làm mới sau<b id="sh-clk">${clk((st.h + 1) * HOUR - Date.now())}</b></div>${cells}</div>`;
+    sc.innerHTML = `<div class="sh-wrap">${shopBack}<button type="button" style="position:absolute;right:2%;bottom:2%;z-index:8;padding:6px 9px;background:#17344b;color:#fff;border:1px solid #d4af37;border-radius:6px" onclick="mh7Shop()">Server TEST</button><div class="sh-tm">Làm mới sau<b id="sh-clk">${clk(shopRemaining())}</b></div>${cells}${message ? '<div style="position:absolute;left:24%;right:8%;top:28%;background:#321b12;color:#fff;padding:12px;text-align:center;border-radius:8px"><span id="sh-message"></span><br><button onclick="shRefresh()">Tải lại</button></div>' : ''}</div>`;
+    if(message) $('sh-message').textContent=message;
   }
-  window.shBuy = function (i) {
-    const o = offers[i]; if (!o || (st.bought || [])[i]) return;
-    const inf = rwInfo(o.r);
-    if (gold < o.price) { try { scToast('Không đủ vàng (cần ' + fm(o.price) + ')'); } catch (e) {} return; }
-    if (!confirm('Mua ' + inf.name + ' ×' + fm(inf.n) + ' với giá ' + fm(o.price) + ' vàng?')) return;
-    const got = gcGrant(o.r); if (!got) { try { scToast('Không mua được vật phẩm này'); } catch (e) {} return; }
-    gold -= o.price; goldSave(); try { updateGold(); } catch (e) {}
-    st.bought = st.bought || []; st.bought[i] = true; save();
-    try { scToast('🛒 Đã mua ' + got); } catch (e) {}
-    render();
+  async function render() {
+    if(shopLoading || shopBusy) return;
+    shopLoading=true; offers=[];shopView=null;shopUid=null;paintShop('Đang tải cửa tiệm từ máy chủ...');
+    try {
+      if(!shopReady()) throw Error('Hãy đăng nhập và đồng bộ tài khoản');
+      const uid=clUser.uid; await mh12Functions();
+      const r=await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyShopView',sid:clSidGet()});
+      const v=r?.data;
+      if(!shopReady()||clUser.uid!==uid)throw Error('Phiên đăng nhập đã thay đổi');
+      if(!v||!Array.isArray(v.offers)||v.offers.length!==9||!Number.isSafeInteger(v.hour)||!Number.isSafeInteger(v.now)||!Number.isSafeInteger(v.expiresAt)||v.expiresAt!==(v.hour+1)*3600000||v.expiresAt<=v.now)throw Error('Cửa tiệm chưa sẵn sàng');
+      if(!v.offers.every((o,i)=>o.slot===i&&Number.isSafeInteger(o.price)&&o.price>0&&Number.isSafeInteger(o.n)&&o.n>0&&typeof o.bought==='boolean'&&/^[a-f0-9]{64}$/.test(o.quote)&& (o.kind==='hero'?!!heroById(o.id):o.kind==='treasure'?!!TS_DEFS[o.id]:o.kind==='pet'?!!LT_DEFS[o.id]:o.kind==='item'&&typeof o.name==='string')))throw Error('Danh mục cửa tiệm không khớp phiên bản game');
+      shopView=v;shopUid=uid;shopOffset=v.now-Date.now();offers=v.offers;paintShop();
+    }catch(e){offers=[];shopView=null;shopUid=null;paintShop(e.message||'Không kết nối được cửa tiệm');}
+    finally{shopLoading=false;}
+  }
+  window.shRefresh=render;
+  window.shBuy = async function(i) {
+    const o=offers[i],v=shopView;
+    if(shopLoading||shopBusy||!o||o.bought||!v||mhClaimFlight||mailInboxBusy)return;
+    if(!shopReady()||clUser.uid!==shopUid)return scToast('Hãy đồng bộ tài khoản trước khi mua');
+    if(shopRemaining()<=0){await render();return;}
+    if(gold<o.price)return scToast('Không đủ vàng (cần '+fm(o.price)+')');
+    const inf=rwInfo(shopReward(o));if(!confirm('Mua '+inf.name+' ×'+fm(inf.n)+' với giá '+fm(o.price)+' vàng?'))return;
+    const uid=clUser.uid;shopBusy=true;mailInboxBusy=true;let marked=false;
+    clGate(true,'Đang xác nhận giao dịch mua...');
+    try{
+      if(typeof mhStopChain==='function')mhStopChain();await mh12Functions();
+      if(!await clPush()||clDirty||!shopReady()||clUser.uid!==uid)throw Error('Chưa lưu được tiến trình');
+      const expectedT=mh12Base(uid)?.t,ep=clEp,sid=clSidGet();if(!Number.isSafeInteger(expectedT)||!sid)throw Error('Chưa đồng bộ phiên lưu');
+      mhClaimFlight=true;clearTimeout(clTimer);clTimer=null;
+      const requestId=mh20NewId();_lsSet.call(localStorage,mhClaimKey(uid),'shop:'+requestId);marked=true;
+      const response=await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyShopBuy',hour:v.hour,slot:o.slot,quote:o.quote,expectedT,ep,sid,requestId});
+      if(!Number.isSafeInteger(response?.data?.t)||response.data.t<=expectedT)throw Error('Chưa xác nhận phiên giao dịch');
+      alert('Đã mua '+inf.name+' ×'+fm(inf.n)+'. Game sẽ đồng bộ lại.');
+    }catch(e){
+      if(!marked){mhClaimFlight=false;shopBusy=false;mailInboxBusy=false;clGate(false);scToast('Chưa mua: '+(e.message||'Lỗi kết nối'));return;}
+      alert('Chưa xác nhận được giao dịch: '+(e.message||'Lỗi mạng')+'. Game sẽ đồng bộ lại bản lưu. Không tự gửi lại giao dịch.');
+    }
+    clWiping=true;clearTimeout(clTimer);clTimer=null;location.reload();
   };
   window.openShop = function () { switchScreen('shop'); };
   const _sw = switchScreen;
@@ -13878,8 +13875,8 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
   };
   setInterval(() => {
     if (!sc.classList.contains('active')) return;
-    if (st.h !== hourIdx()) render();
-    const el = $('sh-clk'); if (el) el.textContent = clk((st.h + 1) * HOUR - Date.now());
+    if(shopView && shopRemaining()<=0 && !shopBusy && !shopLoading)render();
+    const el = $('sh-clk'); if (el) el.textContent = clk(shopRemaining());
   }, 1000);
 })();
 
