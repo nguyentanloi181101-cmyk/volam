@@ -17,11 +17,15 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /game_config/{id} { allow read: if true; allow write: if admin(); }
-    // CLOSED TEST ONLY: trusted testers can still modify local game state.
+
+    // LƯU TRỰC TIẾP từ game (không cần Cloud Functions): người chơi tự ghi bản lưu của chính mình.
     match /saves/{uid} {
-      allow get: if admin() || (own(uid) && tester());
+      allow get: if admin() || (own(uid) && unlocked(uid));
       allow list, delete: if admin();
-      allow create, update: if admin(); // saveProgressTest callable validates session and expected version.
+      allow create, update: if admin() || (own(uid) && unlocked(uid) && epoch(uid)
+        && request.resource.data.keys().hasOnly(['game','v','t','ep','data'])
+        && request.resource.data.t is number
+        && request.resource.data.data is map);
     }
     match /sessions/{uid} {
       allow get: if own(uid) || admin(); allow list: if admin();
@@ -31,34 +35,35 @@ service cloud.firestore {
       allow delete: if admin() || (own(uid) && tester());
     }
     match /save_history/{uid}/snaps/{id} {
+      function validSnap() {
+        let s = get(/databases/$(database)/documents/saves/$(uid)).data;
+        let n = request.resource.data;
+        return own(uid) && tester() && epoch(uid)
+          && id.matches('^[0-9]{10}$')
+          && n.keys().hasAll(['t','st','data','ep','pw','name'])
+          && n.keys().hasOnly(['t','st','data','ep','pw','name'])
+          && n.st == s.t
+          && n.ep == s.ep
+          && n.data == s.data
+          && n.t is number
+          && n.pw is number
+          && n.name is string;
+      }
       allow read: if admin() || (own(uid) && tester());
-      allow create, update: if admin() || (own(uid) && tester() && epoch(uid));
-      allow delete: if admin() || (own(uid) && tester());
+      allow create, update: if admin() || validSnap();
+      allow delete: if admin() || (own(uid) && tester() && id.matches('^[0-9]{10}$'));
     }
     match /pvp_players/{uid} {
       allow read: if admin() || tester();
       allow write: if admin();
-      allow create: if own(uid) && tester();
-      allow update: if tester() && unlocked(uid) && (own(uid) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rank','rt']));
-      allow delete: if own(uid) && tester();
     }
     match /guilds/{gid} {
       allow read: if admin() || tester();
-      allow create: if tester() && request.resource.data.leader == request.auth.uid;
-      allow update: if admin() || tester();
-      allow delete: if admin() || (tester() && resource.data.leader == request.auth.uid);
+      allow write: if admin();
     }
     match /mh_td_scores/{id} {
       allow read: if admin() || tester();
-      allow create, update: if tester() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid','day','kind','score','name','updated'])
-        && request.resource.data.day is string && request.resource.data.kind is string
-        && id == request.resource.data.day + '_' + request.resource.data.kind + '_' + request.auth.uid
-        && request.resource.data.score is int && request.resource.data.score > 0
-        && request.resource.data.name is string && request.resource.data.name.size() <= 80
-        && request.resource.data.updated == request.time
-        && (!exists(/databases/$(database)/documents/mh_td_scores/$(id)) || request.resource.data.score >= resource.data.score);
-      allow delete: if admin();
+      allow write: if admin();
     }
     match /gift_codes/{code} {
       allow read, create, update: if admin();
@@ -69,9 +74,8 @@ service cloud.firestore {
     match /gift_starter/{uid} { allow read, write: if false; }
     match /mail_inbox/{uid}/msgs/{id} {
       allow read: if admin() || (own(uid) && tester()); allow create, delete: if admin();
-      allow update: if admin(); // claimInbox backend writes mail and save atomically.
+      allow update: if admin();
     }
-    // Test environment: disable real payment orders. Use a sandbox payment project.
     match /chat_messages/{id} {
       allow read: if admin() || tester();
       allow create: if tester() && request.resource.data.uid == request.auth.uid && request.resource.data.text is string
@@ -87,7 +91,6 @@ service cloud.firestore {
         allow write: if false;
       }
     }
-    // Server-only event data. Clients never submit damage or write rankings.
     match /mh15_events/{id} {
       allow read: if tester(); allow write: if false;
       match /entries/{uid} { allow read: if admin() || (own(uid) && tester()); allow write: if false; }
@@ -96,15 +99,11 @@ service cloud.firestore {
     match /mh15_profiles/{uid} { allow read: if admin() || (own(uid) && tester()); allow write: if false; }
     match /mh15_guilds/{id} { allow read, write: if false; }
     match /mh15_guild_members/{uid} { allow read, write: if false; }
-    // V2 profiles and receipts are only accessible via authenticated callable.
     match /mh18_profiles/{uid} { allow read, write: if false; match /receipts/{id} { allow read, write: if false; } }
-    // Economy TEST: exclusively through serverEconomy callable.
     match /mh20_economy/{uid} { allow read, write: if false; match /receipts/{id} { allow read, write: if false; } }
-    // TEST gift codes, inbox and rate records: exclusively serverMail callable.
     match /mh22_codes/{id} { allow read, write: if false; match /redeemed/{uid} { allow read, write: if false; } }
     match /mh22_inbox/{uid}/msgs/{id} { allow read, write: if false; }
     match /mh22_rate/{uid} { allow read, write: if false; }
-    // Reviewed import marker is callable-only. PVE and transfer receipts use mh20_economy.
     match /mh23_imports/{uid} { allow read, write: if false; }
     match /{document=**} { allow read, write: if false; }
   }

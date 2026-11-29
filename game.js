@@ -9708,9 +9708,15 @@ async function clPush() {
   const data = svCollect().data;
   clSaveFlight = (async () => {
     try {
-      await mh12Functions();
-      const result=await firebase.app().functions('us-central1').httpsCallable('saveProgressTest')({expectedT:base?.t??null,ep,sid,data});
-      const t=result.data?.t;if(!Number.isSafeInteger(t))throw Error('Invalid save response');
+      // Ghi thẳng lên Firestore saves/{uid} (không qua Cloud Functions). Dùng transaction để máy khác ghi trước thì báo xung đột, không ghi đè.
+      const ref=clDb.collection('saves').doc(uid);
+      const t=await clDb.runTransaction(async tx=>{
+        const cur=await tx.get(ref), ct=cur.exists?Number((cur.data()||{}).t):null;
+        if(cur.exists&&base&&Number.isSafeInteger(ct)&&ct!==base.t){const er=new Error('conflict');er.code='functions/aborted';throw er;}
+        const nt=Math.max(Date.now(),(Number.isSafeInteger(ct)?ct:0)+1);
+        tx.set(ref,{game:'pve-heroes',v:1,t:nt,ep,data});
+        return nt;
+      });
       if (!clUser || clUser.uid !== uid || clWiping || clSidGet()!==sid) return false;
       mh12SetBase(uid,t,ep);
       if (clSaveRevision === rev) { _lsSet.call(localStorage, 'cloud_local_t', String(t)); clDirty = false; } else { _lsSet.call(localStorage,'cloud_local_t',String(Math.max(clLocalT(),t+1))); }
