@@ -9787,7 +9787,7 @@ async function clWritePhone(uid, sid, ep, base, data) {
   }
   const t = result?.data?.t;
   if (!Number.isSafeInteger(t) || t <= (expectedT ?? 0)) throw clSaveError('functions/internal', 'Máy chủ không xác nhận phiên bản lưu hợp lệ.');
-  return t;
+  return {t,initialized:result?.data?.initialized===true};
 }
 // Strict mode: preserve the authoritative server snapshot; only UI and validated roster fields may be synchronized.
 function mhStrictProjection(cloud,local){
@@ -9805,14 +9805,21 @@ async function clPush() {
   clSaveFlight = (async () => {
     try {
       let omitted=[];
-      if(clStrictSave){
+      if(clStrictSave&&base){
        const s=await clDb.collection('saves').doc(uid).get({source:'server'}),cloud=s.data();
        if(!s.exists||!base||cloud.t!==base.t||cloud.ep!==ep)throw clSaveError('save-conflict','Bản lưu server đã thay đổi');
        if(clUser?.uid!==uid||clEp!==ep||clSidGet()!==sid)throw clSaveError('save-session','Phiên đã thay đổi');
        const projected=mhStrictProjection(cloud.data,data);data=projected.data;omitted=projected.omitted;
       }
-      const t = await clWritePhone(uid, sid, ep, base, data);
+      const saved = await clWritePhone(uid, sid, ep, base, data);
+      const t=saved.t;
       if (!clUser || clUser.uid !== uid || clWiping || clReloading || clLocked || clSidGet() !== sid || clEp !== ep) return false;
+      if(saved.initialized){
+       const created=await clDb.collection('saves').doc(uid).get({source:'server'});
+       if(clUser?.uid!==uid||clSidGet()!==sid||clEp!==ep)return false;
+       if(!created.exists||created.data().ep!==ep)throw clSaveError('save-conflict','Khong doc duoc ban luu moi');
+       clStrictSave=true;clDirty=false;clApplyCloud(created.data(),uid);return true;
+      }
       mh12SetBase(uid,t,ep);
       clSaveRetry = 0;
       if (clSaveRevision === rev) { _lsSet.call(localStorage, 'cloud_local_t', String(t)); clDirty = false; } else { _lsSet.call(localStorage,'cloud_local_t',String(Math.max(clLocalT(),t+1))); }
@@ -9857,7 +9864,7 @@ const clLocalEp = () => Number(_lsGet.call(localStorage, 'cloud_ep')) || 0;
 const clSetLocalEp = n => { try { _lsSet.call(localStorage, 'cloud_ep', String(n || 0)); } catch (e) {} };
 async function clReadCtl() {
   const d = await clDb.collection('account_ctl').doc(clUser.uid).get();
-  const c=d.exists?d.data():{}; clStrictSave=c.serverOnlySave===true; return c;
+  const c=d.exists?d.data():{}; clStrictSave=c.serverOnlySave!==false; return c;
 }
 function clLockOut(reason) {
   if (clLocked) return; clLocked = true;
