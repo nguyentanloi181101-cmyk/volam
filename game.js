@@ -10420,7 +10420,9 @@ const gdBossAtk = (k, ct) => Math.round(gdBossHp(k, 0) / BOSS_CFG.atkDiv) * (ct 
 const gdDrops = k => { const b = GD_BOSS[k][0]; return (k < 4 ? GD_DROPS_LOW : GD_DROPS_HIGH).map(n => n.indexOf('{boss}') >= 0 ? [n.replace('{boss}', b), '🔮'] : [n, GD_DROP_ICO[n] || '🎁']); };
 let bbTab = 'thuong', bbCur = null;
 const bbDaily = () => { const v = Math.floor(Number(BOSS_CFG.daily)); return isFinite(v) && v >= 0 ? v : 2; };   // số lượt đánh boss/ngày (admin chỉnh)
-function gdTick() {   // đổi ngày: +lượt; thứ 2 & thứ 5 3h: boss hồi đầy; 12h: kết thúc đấu giá
+function gdTick() {
+  if(BLANK_START){const s=gdSt(),now=new Date(),dk=now.toDateString(),dly=bbDaily();if(s.day!==dk){s.left=dly;s.cap=dly;}else if(s.cap!==dly)s.left=Math.max(0,s.left+dly-(s.cap===undefined?2:s.cap));const r=new Date(now.getTime()-G2.resetHour*3600e3);for(let i=0;i<8&&!G2_RESET_DAYS.includes(r.getDay());i++)r.setDate(r.getDate()-1);if(s.rid!==r.toDateString()){s.boss={};s.bossCt={};}return s;}
+   // đổi ngày: +lượt; thứ 2 & thứ 5 3h: boss hồi đầy; 12h: kết thúc đấu giá
   const s = gdSt(), now = new Date(), dk = now.toDateString(); let ch = false;
   const dly = bbDaily();
   if (s.day !== dk) { s.day = dk; s.left = dly; s.cap = dly; ch = true; }
@@ -10438,7 +10440,7 @@ function gdTick() {   // đổi ngày: +lượt; thứ 2 & thứ 5 3h: boss hồ
 function bbTabSet(t) { bbTab = t; renderBangBoss(); }
 function gdInGuild() { const s = gdSt(); if (s.bangId) return true; scToast('Hãy vào bang trước (Đại Sảnh → tạo bang hoặc ứng tuyển)'); return false; }   // Cấm Địa / Bang Chiến / Tụ Bảo Các chỉ dành cho người đã vào bang
 function openBangBoss() { if (!gdInGuild()) return; renderBangBoss(); switchScreen('bangboss'); }
-function bbCtUnlock(k) { const s = gdSt(); if (gold < G2.ctCost) return scToast('Cần ' + fmtN(G2.ctCost) + ' Vàng'); if (!confirm('Mở khóa Boss Chí Tôn bằng ' + fmtN(G2.ctCost) + ' Vàng?')) return; gold -= G2.ctCost; resSave(); goldSave(); s.ct[k] = 1; gdSave(s); renderBangBoss(); }
+function bbCtUnlock(k) { if(BLANK_START){if(confirm('Mở khóa Boss Chí Tôn bằng '+fmtN(G2.ctCost)+' Vàng?'))return mhLegacyProgress8({op:'bossUnlock',index:k});return;}  const s = gdSt(); if (gold < G2.ctCost) return scToast('Cần ' + fmtN(G2.ctCost) + ' Vàng'); if (!confirm('Mở khóa Boss Chí Tôn bằng ' + fmtN(G2.ctCost) + ' Vàng?')) return; gold -= G2.ctCost; resSave(); goldSave(); s.ct[k] = 1; gdSave(s); renderBangBoss(); }
 function bbInfo(k, ct) {
   bbCur = [k, ct]; const b = GD_BOSS[k], m = document.getElementById('boss-modal');
   m.innerHTML = `<div class="md-box"><button class="md-x" onclick="document.getElementById('boss-modal').style.display='none'">✕</button><div class="hd-name" style="text-align:center;color:#fde047">BOSS${ct ? ' CHÍ TÔN' : ''}</div>
@@ -10487,17 +10489,19 @@ function renderBangBoss() {
 }
 function renderBossShop(s, body) {
   const t = n => { const x = Math.max(0, Math.floor(n / 1000)); return [x / 3600 | 0, x / 60 % 60 | 0, x % 60].map(v => String(v).padStart(2, '0')).join(':'); };
-  body.innerHTML = `<div class="dv-uy">Điểm BOSS: ${fmtN(s.pts)}</div><div class="bs-list">${s.lots.length ? s.lots.map((l, i) => `<div class="bs-row"><div class="bs-ico">${gdIco(l.name, l.ico)}<em>${l.qty}</em></div><div class="bs-mid"><b>${l.name}</b>
+  body.innerHTML = `<div class="dv-uy">Điểm BOSS: ${fmtN(s.pts)}</div>${BLANK_START?'<button onclick="mhLegacyProgress8({op:&#39;bossLotSettle&#39;})">Chốt đấu giá đã hết hạn</button>':''}<div class="bs-list">${s.lots.length ? s.lots.map((l, i) => `<div class="bs-row"><div class="bs-ico">${gdIco(l.name, l.ico)}<em>${l.qty}</em></div><div class="bs-mid"><b>${l.name}</b>
     <div>Giá cao nhất: ${l.bid ? l.bid + (l.mine ? ' (bạn)' : '') : 'Chưa có'}<br>Mua ${fmtN(l.buy)} ${IC_GOLD} &nbsp; Giá đấu: ${l.bid ? l.bid + 1 : l.bid0}</div></div>
     <div class="bs-t" data-exp="${l.exp}">Còn:${t(l.exp - Date.now())}</div><div class="bs-b"><button class="g" onclick="bsBuy(${i})">Mua</button><button onclick="bsBid(${i})">Đấu Giá</button></div></div>`).join('') : '<div class="ch-empty" style="padding:30px">Chưa có vật phẩm. Hạ Boss để vật phẩm rơi vào đây.</div>'}</div>
     <div class="bs-note">Lưu ý: Vật phẩm trong phó bản Bang Hội sẽ chuyển vào Kho, dùng Điểm BOSS để đấu giá trước 12h00 mỗi ngày. Kho xem trong Túi Đồ.</div>`;
 }
 function bsBuy(i) {
+  if(BLANK_START)return mhLegacyProgress8({op:'bossLotBuy',index:i});
   const s = gdTick(), l = s.lots[i]; if (!l) return; if (gold < l.buy) return scToast('Không đủ Vàng');
   gold -= l.buy; resSave(); goldSave(); const k = s.kho[l.name] || (s.kho[l.name] = { ico: l.ico, qty: 0 }); k.qty += l.qty;
   if (l.bid && l.mine) s.pts += l.bid; s.lots.splice(i, 1); gdSave(s); renderBangBoss(); scToast('Đã chuyển vào Kho');
 }
 function bsBid(i) {
+  if(BLANK_START){const s=gdSt(),l=s.lots[i];if(!l)return;const min=l.bid?l.bid+1:l.bid0;const raw=prompt('Đặt giá (Điểm BOSS, tối thiểu '+min+'). Có '+s.pts+':',min);if(raw===null)return;const bid=Number(raw);if(Number.isSafeInteger(bid)&&bid>=min)return mhLegacyProgress8({op:'bossLotBid',index:i,bid});return scToast('Giá không hợp lệ');}
   const s = gdTick(), l = s.lots[i]; if (!l) return; const min = l.bid ? l.bid + 1 : l.bid0;
   const v = parseInt(prompt(`Đặt giá (Điểm BOSS, tối thiểu ${min}). Có ${s.pts}:`, min), 10); if (!(v >= min)) return;
   const back = l.mine ? l.bid : 0; if (s.pts + back < v) return scToast('Không đủ Điểm BOSS');
@@ -10519,6 +10523,7 @@ let BBT_BEAST_RAGE = 20;   // admin chỉnh: misc.bossBeastRage
 cfgOnApply(() => { BBT_BEAST_RAGE = Math.max(0, cfgNum('misc.bossBeastRage', 20)); });   // nộ thần thú nhận mỗi hiệp
 
 function bbFight() {
+  if(BLANK_START)return mhMainManualBoss();
   if (bossB) return;
   const [k, ct] = bbCur, s = gdTick(), key = ct ? 'bossCt' : 'boss', mx = gdBossHp(k, ct), cur = s[key][k] === undefined ? mx : s[key][k];
   if (s.left < 1) return scToast('Hết lượt hôm nay'); if (cur <= 0) return scToast('Boss đã bị hạ');
@@ -10885,7 +10890,9 @@ function ttImgFail(el) { el.onerror = null; const b = TT_BEASTS.find(x => x[0] =
 function ttImgOld(n, ct) { const sl = TT_SLUG[n], b = TT_BEASTS.find(x => x[0] === n); if (sl && TT_SEQ.includes(sl)) ttWarm(sl); const sq = sl && TT_SEQ.includes(sl) ? ` data-seq="${sl}" data-f="0"` : ''; const src0 = sq ? ttFrame(sl, ttSeqI) : (TT_ANIM.includes(sl) ? `giao-dien/bang-hoi/thanthu/anim/${sl}.webp?v=${TT_VER[sl] || 31}` : `giao-dien/bang-hoi/thanthu/${sl}.webp`); return sl ? (ct ? `<span class="ct-wrap"><img class="tt-img ct"${sq} alt="${n}" src="${src0}" onerror="ttImgFail(this)"><i class="ct-crown">👑</i></span>` : `<img class="tt-img"${sq} alt="${n}" src="${src0}" onerror="ttImgFail(this)">`) : `<span class="tt-emo">${b ? b[3] : '❔'}</span>`; }
 function ttImg(n, ct) { return ttRigUsable(TT_SLUG[n]) ? ttRigHTML(n, ct) : ttImgOld(n, ct); }   // thần thú có rig xương (JSON) thì dùng rig; chưa có/lỗi/tắt thì dùng chuỗi ảnh
 const ttBeast = n => TT_BEASTS.find(b => b[0] === n);
+let mhBeastSel=0,mhBeastPick=-1;
 function ttSt() {
+  if(BLANK_START){const s=gdSt();const t=s.tt||{cur:'Kỳ Lân',own:{'Kỳ Lân':{lv:1,star:1,exp:0}},sh:{},prog:{lv:1,star:1,exp:0},pts:[],hist:[],freeAt:0};const sh={...(t.sh||{})};for(const [k,v] of Object.entries(s.kho))if(k.startsWith('Châu ')&&v.qty>0&&ttBeast(k.slice(5)))sh[k.slice(5)]=(sh[k.slice(5)]||0)+v.qty;s.tt={...t,prog:t.prog||{lv:1,star:1,exp:0},sh,pts:t.pts||[],hist:t.hist||[],sel:mhBeastSel,pick:mhBeastPick,newN:(t.hist||[]).length};return s;}
   const s = gdSt();
   if (!s.tt) { s.tt = { cur: 'Kỳ Lân', own: { 'Kỳ Lân': { lv: 1, star: 1, exp: 0 } }, sh: {}, slots: {}, sel: 0, prev: null, freeAt: 0, cc: { day: '', left: 3 } };
     s.kho['Thú Hồn'] = { ico: '🟠', qty: 100 }; s.kho['Thú Linh'] = { ico: '🔥', qty: 10 }; s.kho['Dị Linh'] = { ico: '🎭', qty: 10 }; s.kho['Đá Nữ Oa'] = { ico: '🔻', qty: 400 }; gdSave(s); }   // quà khởi đầu
@@ -10910,7 +10917,7 @@ const ttItem = (s, n) => (s.kho[n] && s.kho[n].qty) || 0;
 const ttTake = (s, n, q) => { s.kho[n].qty -= q; };
 let ttTab = 'thu', ttTimerOn = false;
 const ttHome = () => { const d = document.getElementById('tt-body'); return d; };
-function openThanThu() { ttSt(); renderThanThu(); switchScreen('thanthu'); }
+function openThanThu() { if(BLANK_START&&gdSt().tt?.ptv!==2)return mhLegacyProgress8({op:'beastInit'});  ttSt(); renderThanThu(); switchScreen('thanthu'); }
 function ttTabSet(t) { ttTab = t; renderThanThu(); }
 function ttSlotDesc(sl) { if (!sl) return 'Trống'; const m = TT_PT_META[sl.n]; return `Hiệu quả ${sl.n} +${ttPct(sl.n, sl.q)}% ${ttStatLabel(sl.n)}` + (m ? ` cho ${ttRoleLabel(m.role)}` : ''); }
 function ttRoll(max) {   // Tẩy ngẫu nhiên: xét từ bậc 7 xuống bậc 1, mỗi bậc có tỉ lệ % riêng (rate7..rate1, bậc 1 = 100 là mức chốt); loại ngẫu nhiên trong 8 loại
@@ -10918,20 +10925,20 @@ function ttRoll(max) {   // Tẩy ngẫu nhiên: xét từ bậc 7 xuống bậc
   for (let k = 7; k >= 1; k--) if (Math.random() * 100 < (Number(TT_P['rate' + k]) || 0)) { q = k; break; }
   return { n: TT_SLOT_PT[Math.floor(Math.random() * TT_SLOT_PT.length)].n, q: Math.min(q, max || 7) };
 }
-function ttFeed() {
+function ttFeed() { if(BLANK_START)return mhLegacyProgress8({op:'beastFeed'});
   const s = ttSt(), o = ttCur(s), cap = ttCap(o); let gain = 0;
   Object.keys(TT_FEED).forEach(k => { const q = ttItem(s, k); if (q > 0) { gain += q * TT_FEED[k]; s.kho[k].qty = 0; } });
   if (!gain) return scToast('Không có vật liệu (Thú Hồn / Thú Linh)');
   o.exp += gain; while (o.lv < cap && o.exp >= ttNeed(o.lv)) { o.exp -= ttNeed(o.lv); o.lv++; } if (o.lv >= cap) o.exp = Math.min(o.exp, ttNeed(o.lv));
   gdSave(s); renderThanThu(); scToast('+' + fmtN(gain) + ' kinh nghiệm');
 }
-function ttStarUp() {
+function ttStarUp() { if(BLANK_START)return mhLegacyProgress8({op:'beastStar'});
   const s = ttSt(), o = ttCur(s); if (o.star >= TT_P.maxStar) return scToast('Đã tối đa sao');
   if (ttStarLocked(o)) return scToast('Cần cấp acc ' + ttStarNeedAcc(o.star + 1) + ' để lên ' + (o.star + 1) + ' sao (acc hiện tại ' + accLevel + ')');
   const ql = TT_P.starLinh * o.star, da = TT_P.starDa * o.star; if (ttItem(s, 'Dị Linh') < ql || ttItem(s, 'Đá Nữ Oa') < da) return scToast('Không đủ vật liệu');
   ttTake(s, 'Dị Linh', ql); ttTake(s, 'Đá Nữ Oa', da); o.star++; gdSave(s); renderThanThu(); scToast('Lên ' + o.star + ' sao!');
 }
-function ttSel(i) { const s = ttSt(); s.tt.sel = i; gdSave(s); renderThanThu(); }
+function ttSel(i) { if(BLANK_START){mhBeastSel=i;return renderThanThu();}  const s = ttSt(); s.tt.sel = i; gdSave(s); renderThanThu(); }
 /* HÀNG 10 Ô PHỤ THỂ: có THANH TRƯỢT ngang (ô nào bị khuất thì kéo thanh trượt / vuốt ngang để xem); mỗi ô giữ nguyên cỡ, không bị ép nhỏ hay cắt mất */
 (function () {
   if (document.getElementById('tt-slots-css')) return;
@@ -10943,7 +10950,7 @@ function ttSel(i) { const s = ttSt(); s.tt.sel = i; gdSave(s); renderThanThu(); 
 })();
 /* KÉO THẢ Ô PHỤ THỂ: giữ chuột (hoặc nhấn giữ ~0,3s trên điện thoại) vào 1 ô có phụ thể rồi kéo sang ô khác trong hàng 10 ô → ĐỔI CHỖ (ô đích trống thì chuyển sang).
    Chỉ kéo được từ/vào ô ĐÃ MỞ. Chạm nhanh vẫn là chọn ô như cũ. Dùng pointer events nên chạy cả chuột lẫn cảm ứng. */
-function ttSlotMove(i, j) {
+function ttSlotMove(i, j) { if(BLANK_START)return mhLegacyProgress8({op:'beastMove',from:i,to:j});
   if (i === j) return;
   const s = ttSt(), t = s.tt, o = ttCur(s), b = ttBeast(t.cur), arr = t.pts = t.pts || [];
   if (!ttSlotOn(b, o, i) || !ttSlotOn(b, o, j)) return scToast('Ô này chưa mở');
@@ -10988,22 +10995,22 @@ function ttSlotMove(i, j) {
   document.addEventListener('pointercancel', cleanup);
 })();
 /* TT_P.histMax = TT_P.histMax */
-function ttReroll(n) {   // Tẩy: n=1 (miễn phí, 2 phút/lần) hoặc n=10 (500 vàng). Mỗi lần tẩy cho danh sách MỚI thay hẳn danh sách cũ (không lưu lại); chọn 1 cái rồi bấm Lưu
+function ttReroll(n) { if(BLANK_START)return mhLegacyProgress8({op:'beastRoll',n});   // Tẩy: n=1 (miễn phí, 2 phút/lần) hoặc n=10 (500 vàng). Mỗi lần tẩy cho danh sách MỚI thay hẳn danh sách cũ (không lưu lại); chọn 1 cái rồi bấm Lưu
   const s = ttSt(), t = s.tt;
   if (n === 1) { if (Date.now() < t.freeAt) return scToast('Chưa hết thời gian miễn phí'); t.freeAt = Date.now() + TT_P.freeMin * 60000; }
   else { if (gold < TT_P.rerollCost) return scToast('Cần ' + fmtN(TT_P.rerollCost) + ' Vàng'); gold -= TT_P.rerollCost; goldSave(); }
   const res = []; for (let i = 0; i < n; i++) res.push(ttRoll());
   t.hist = res; t.newN = res.length; t.pick = -1; gdSave(s); renderThanThu();
 }
-function ttPick(i) { const s = ttSt(), t = s.tt; t.pick = t.pick === i ? -1 : i; gdSave(s); renderThanThu(); }
-function ttSave() {   // Lưu Phụ Thể đã chọn vào ô đang chọn
+function ttPick(i) { if(BLANK_START){mhBeastPick=mhBeastPick===i?-1:i;return renderThanThu();}  const s = ttSt(), t = s.tt; t.pick = t.pick === i ? -1 : i; gdSave(s); renderThanThu(); }
+function ttSave() { if(BLANK_START)return mhLegacyProgress8({op:'beastSave',slot:mhBeastSel,pick:mhBeastPick});   // Lưu Phụ Thể đã chọn vào ô đang chọn
   const s = ttSt(), t = s.tt, o = ttCur(s), b = ttBeast(t.cur), arr = t.pts = t.pts || [];
   const it = t.hist[t.pick]; if (!it) return scToast('Chưa chọn Phụ Thể nào');
   if (!ttSlotOn(b, o, t.sel)) return scToast('Ô này chưa mở');
   t.hist = []; t.newN = 0;   // chọn 1 cái → các cái còn lại mất hết, không lưu
   t.prev = { i: t.sel, v: arr[t.sel] || null, saved: it }; arr[t.sel] = it; t.pick = -1; gdSave(s); renderThanThu(); scToast('Đã lưu ' + it.n + ' vào ô ' + (t.sel + 1));
 }
-function ttRevert() {   // hoàn tác lần Lưu gần nhất: ô trở lại như cũ, Phụ Thể đã lưu quay về danh sách
+function ttRevert() { if(BLANK_START)return mhLegacyProgress8({op:'beastRevert'});   // hoàn tác lần Lưu gần nhất: ô trở lại như cũ, Phụ Thể đã lưu quay về danh sách
   const s = ttSt(), t = s.tt, arr = t.pts = t.pts || []; if (!t.prev) return scToast('Chưa có lần lưu trước');
   arr[t.prev.i] = t.prev.v; if (t.prev.saved) { t.hist = [t.prev.saved]; t.newN = 1; } t.prev = null; t.pick = -1; gdSave(s); renderThanThu();
 }
@@ -11019,9 +11026,9 @@ function ttChange() {
     ${own ? `<button ${cur ? 'disabled' : ''} onclick="ttUse('${b[0]}')">${cur ? 'Đang dùng' : 'Dùng'}</button>` : `<button class="g" ${sh < b[2] ? 'disabled' : ''} onclick="ttGet('${b[0]}')">Nhận</button>`}</div>`; };
   document.getElementById('tt-modal').innerHTML = `<div class="md-box"><button class="md-x" onclick="ttClose()">✕</button><div class="hd-name" style="text-align:center;color:#fde047">Thần Thú</div><div class="tt-bgrid">${TT_BEASTS.map(bx).join('')}</div><div style="text-align:center;color:#4ade80;margin-top:6px;font-weight:700">Mảnh Thần Thú nhận từ Cấm Địa</div></div>`; document.getElementById('tt-modal').style.display = 'flex';
 }
-function ttUse(n) { const s = ttSt(); s.tt.cur = n; s.tt.sel = 0; s.tt.prev = null; gdSave(s); ttClose(); renderThanThu(); }
+function ttUse(n) { if(BLANK_START)return mhLegacyProgress8({op:'beastUse',name:n});  const s = ttSt(); s.tt.cur = n; s.tt.sel = 0; s.tt.prev = null; gdSave(s); ttClose(); renderThanThu(); }
 /* own[n] chỉ đánh dấu ĐÃ SỞ HỮU thần thú; cấp/sao/exp dùng chung ở t.prog (gán theo ô) */
-function ttGet(n) { const s = ttSt(), b = ttBeast(n); if ((s.tt.sh[n] || 0) < b[2]) return; s.tt.sh[n] -= b[2]; s.tt.own[n] = { lv: 1, star: 1, exp: 0 }; gdSave(s); ttChange(); scToast('Đã nhận ' + n); }
+function ttGet(n) { if(BLANK_START)return mhLegacyProgress8({op:'beastGet',name:n});  const s = ttSt(), b = ttBeast(n); if ((s.tt.sh[n] || 0) < b[2]) return; s.tt.sh[n] -= b[2]; s.tt.own[n] = { lv: 1, star: 1, exp: 0 }; gdSave(s); ttChange(); scToast('Đã nhận ' + n); }
 function renderThanThu() {
   const s = ttSt(), t = s.tt, o = ttCur(s), b = ttBeast(t.cur), st = ttStat(b, o), nx = o.star < TT_P.maxStar ? ttStat(b, Object.assign({}, o, { star: o.star + 1 })) : null;
   document.getElementById('tt-tabs').innerHTML = [['thu', 'Thần Thú'], ['lv', 'Cấp'], ['star', 'Sao'], ['phu', 'Phụ Thể']].map(([k, n]) => `<button class="${ttTab === k ? 'on' : ''}" onclick="ttTabSet('${k}')">${n}</button>`).join('');
