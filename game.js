@@ -2408,13 +2408,17 @@ function seqAvatarSeqHTML(id, w, extraStyle) {
     // Khung f đã có Bảo Vật CÙNG LOẠI với t (không tính chính t)?
     const tsDupInFrame = (t, f) => tsOfFrame(f).some(x => x.id === t.id && x.u !== t.u);
     function tsMount(u, f) {
+      if(BLANK_START)return mhLegacyProgress8({op:'treasureMount',item:u,frame:f});
+
       const t = tsFind(u); if (!t || teamSlots[f] == null) return;
       if (t.f !== f && tsOfFrame(f).length >= TS_PER_HERO) return;   // khung đủ 3 món
       if (tsDupInFrame(t, f)) { alert('Khung ' + (f + 1) + ' đã có ' + tsName(t.id) + ' rồi.\nMỗi khung chỉ gắn 1 Bảo Vật mỗi loại (không được trùng).'); return; }
       t.f = f; tsSave(); tsRender(); tsRefreshOthers();
     }
     function tsToggle(u) { const t = tsFind(u); if (t) { if (t.f === tsCtx) tsUnequip(u); else tsMount(u, tsCtx); } }
-    function tsUnequip(u) { const t = tsFind(u); if (!t) return; t.f = -1; tsSave(); tsRender(); tsRefreshOthers(); }
+    function tsUnequip(u) {
+      if(BLANK_START)return mhLegacyProgress8({op:'treasureMount',item:u,frame:-1});
+ const t = tsFind(u); if (!t) return; t.f = -1; tsSave(); tsRender(); tsRefreshOthers(); }
     // Chọn khung để gắn (Bảo Vật 'ts' hoặc Trang bị 'eq')
     let frPickRef = null;
     function frPick(kind, id) {
@@ -2579,11 +2583,15 @@ function ltMergeDo(kind) {
 }
 // Gắn vào khung: nếu khung đang có con khác thì con đó được tháo ra túi
 function ltMount(u, f) {
+      if(BLANK_START)return mhLegacyProgress8({op:'petMount',item:u,frame:f});
+
   const t = ltFind(u); if (!t || teamSlots[f] == null) return;
   ltOfFrame(f).forEach(x => { if (x.u !== t.u) x.f = -1; });
   t.f = f; ltSave(); ltRender(); ltRefreshOthers();
 }
-function ltUnequip(u) { const t = ltFind(u); if (!t) return; t.f = -1; ltSave(); ltRender(); ltRefreshOthers(); }
+function ltUnequip(u) {
+      if(BLANK_START)return mhLegacyProgress8({op:'petMount',item:u,frame:-1});
+ const t = ltFind(u); if (!t) return; t.f = -1; ltSave(); ltRender(); ltRefreshOthers(); }
 function ltToggle(u) { const t = ltFind(u); if (t) { if (t.f === ltCtx) ltUnequip(u); else ltMount(u, ltCtx); } }
 let ltPickU = null;
 function ltPick(u) {
@@ -3400,6 +3408,8 @@ function addAccExp(n) {
       it.lv += steps; eqRefresh();
     }
     function eqMountTo(id, f) {
+      if(BLANK_START)return mhLegacyProgress8({op:'equipmentMount',item:id,frame:f});
+
       const it = eqBag.find(i => i.id === id); if (!it || teamSlots[f] == null) return;
       const old = eqAt(f, it.k); if (old && old !== it) old.f = -1;    // khung đã có món cùng loại -> món cũ về túi
       it.f = f; eqRefresh();
@@ -3422,7 +3432,9 @@ function addAccExp(n) {
       it.star = (it.star | 0) + 1; eqRefresh();
     }
     function eqToggle(id) { const it = eqBag.find(i => i.id === id); if (it) { if (it.f === eqCtx) eqUnmount(id); else eqMountTo(id, eqCtx); } }
-    function eqUnmount(id) { const it = eqBag.find(i => i.id === id); if (it) { it.f = -1; eqRefresh(); } }
+    function eqUnmount(id) {
+      if(BLANK_START)return mhLegacyProgress8({op:'equipmentMount',item:id,frame:-1});
+ const it = eqBag.find(i => i.id === id); if (it) { it.f = -1; eqRefresh(); } }
     // Thưởng qua ải: cộng vào túi đồ, trả về nội dung thông báo ('' nếu không có thưởng)
     function grantStageReward(stage, battle) {
       if (stage !== EQ_REWARD.stage || battle !== EQ_REWARD.battle) return '';
@@ -9634,6 +9646,7 @@ function clMsg(t, ok) { ['cl-msg', 'lg-msg', 'rg-msg'].forEach(id => { const e =
 let clSaveRevision = 0, clSaveFlight = null, clSaveConflict = false;
 const CL_SAVE_DELAY = 10000;
 let clSaveRetry = 0;
+let clStrictSave = false;
 function clScheduleSave(delay = CL_SAVE_DELAY) {
   if (!clDirty || clTimer !== null || clSaveFlight || !clUser || !clDb || clWiping || clLocked || clSaveConflict || clReloading || mhClaimFlight || mhClaimPending(clUser.uid) || clReady !== clUser.uid) return;
   clTimer = setTimeout(() => { clTimer = null; clPush(); }, delay);
@@ -9765,14 +9778,28 @@ async function clWritePhone(uid, sid, ep, base, data) {
   if (!Number.isSafeInteger(t) || t <= (expectedT ?? 0)) throw clSaveError('functions/internal', 'Máy chủ không xác nhận phiên bản lưu hợp lệ.');
   return t;
 }
+// Strict mode: preserve the authoritative server snapshot; only UI and validated roster fields may be synchronized.
+function mhStrictProjection(cloud,local){
+ const permitted=['audio_set','battle_slow','auto_battle','team_ids','team_slots','team_cap','support_ids'];
+ const data={...cloud};for(const k of permitted)if(Object.hasOwn(local,k))data[k]=local[k];
+ const omitted=Object.keys(local).filter(k=>!permitted.includes(k)&&local[k]!==cloud[k]);
+ return {data,omitted};
+}
 async function clPush() {
   clearTimeout(clTimer); clTimer = null;
   if (!clUser || !clDb || clWiping || clLocked || clSaveConflict || clReloading || mhClaimFlight || mhClaimPending(clUser.uid) || clReady !== clUser.uid || clOwner() !== clUser.uid) return false;
   if (clSaveFlight) { const ok = await clSaveFlight; return clDirty && ok ? clPush() : ok; }
   const uid = clUser.uid, rev = clSaveRevision, ep = clEp, sid = clSidGet(), base = mh12Base(uid);
-  const data = svCollect().data;
+  let data = svCollect().data;
   clSaveFlight = (async () => {
     try {
+      let omitted=[];
+      if(clStrictSave){
+       const s=await clDb.collection('saves').doc(uid).get({source:'server'}),cloud=s.data();
+       if(!s.exists||!base||cloud.t!==base.t||cloud.ep!==ep)throw clSaveError('save-conflict','Bản lưu server đã thay đổi');
+       if(clUser?.uid!==uid||clEp!==ep||clSidGet()!==sid)throw clSaveError('save-session','Phiên đã thay đổi');
+       const projected=mhStrictProjection(cloud.data,data);data=projected.data;omitted=projected.omitted;
+      }
       const t = await clWritePhone(uid, sid, ep, base, data);
       if (!clUser || clUser.uid !== uid || clWiping || clReloading || clLocked || clSidGet() !== sid || clEp !== ep) return false;
       mh12SetBase(uid,t,ep);
@@ -9781,7 +9808,7 @@ async function clPush() {
       clSetOwner(uid);
       clPublishPvp().catch(() => {});
       clSnap(data, t).catch(() => {});
-      clMsg(clDirty ? '☁️ Đang lưu thay đổi mới...' : '☁️ Đã lưu lên đám mây ' + new Date().toLocaleTimeString());
+      clMsg(clDirty ? '☁️ Đang lưu thay đổi mới...' : omitted.length ? '🔒 Đã đồng bộ đội hình/cài đặt; '+omitted.length+' trường cục bộ không được lưu (chỉ giao dịch server mới lưu tiến trình).' : '☁️ Đã lưu lên đám mây ' + new Date().toLocaleTimeString(),!omitted.length);
       return true;
     } catch (e) {
       if (!clUser || clUser.uid !== uid || clWiping || clReloading || clLocked || clSidGet() !== sid) return false;
@@ -9818,7 +9845,7 @@ const clLocalEp = () => Number(_lsGet.call(localStorage, 'cloud_ep')) || 0;
 const clSetLocalEp = n => { try { _lsSet.call(localStorage, 'cloud_ep', String(n || 0)); } catch (e) {} };
 async function clReadCtl() {
   const d = await clDb.collection('account_ctl').doc(clUser.uid).get();
-  return d.exists ? d.data() : {};
+  const c=d.exists?d.data():{}; clStrictSave=c.serverOnlySave===true; return c;
 }
 function clLockOut(reason) {
   if (clLocked) return; clLocked = true;
@@ -9927,10 +9954,10 @@ function clApplyCloud(cloud, uid) {
   try {
     // Chuyển dữ liệu Linh Thú cũ chỉ khi đúng chủ tài khoản và không có reset/khôi phục của Admin.
     const legacyLT = {}, cloudData = cloud.data || {};
-    if (uid && clOwner() === uid && clLocalEp() === clEp && !Object.prototype.hasOwnProperty.call(cloudData, 'lt_bag') && !Object.prototype.hasOwnProperty.call(cloudData, 'lt_shards')) {
+    if (!clStrictSave && uid && clOwner() === uid && clLocalEp() === clEp && !Object.prototype.hasOwnProperty.call(cloudData, 'lt_bag') && !Object.prototype.hasOwnProperty.call(cloudData, 'lt_shards')) {
       ['lt_bag','lt_shards'].forEach(k=>{const v=_lsGet.call(localStorage,k);if(v!==null)legacyLT[k]=v;});
     }
-    if (uid && clOwner() === uid && clLocalEp() === clEp) {
+    if (!clStrictSave && uid && clOwner() === uid && clLocalEp() === clEp) {
       ['luan_state', 'td_state', 'eq_gem', 'ev_login', 'support_ids', 'thandan_val', 'tiendan_val', 'battle_slow'].forEach(k => { if (!Object.prototype.hasOwnProperty.call(cloudData,k)) { const v = _lsGet.call(localStorage,k); if (v !== null) legacyLT[k] = v; } });
     }
     SV_KEYS.forEach(k => _lsDel.call(localStorage, k));
