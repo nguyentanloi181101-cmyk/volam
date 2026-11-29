@@ -3801,6 +3801,7 @@ function addAccExp(n) {
       };
     })();
     function toggleSlow() {
+      if(mhArenaSession){battleSlow=battleSlow===1?.5:battleSlow===.5?1/3:1;updateSlowBtn();mhArenaAuto();return;}
       battleSlow = battleSlow === 1 ? .5 : battleSlow === .5 ? 1/3 : 1;
       try { localStorage.setItem('battle_slow', String(battleSlow === .5 ? 2 : battleSlow < .5 ? 3 : 0)); } catch (e) {}
       updateSlowBtn();
@@ -7980,6 +7981,7 @@ cfgOnApply(() => {
       if (b.style.filter !== filter) b.style.filter = filter;
     }
     function toggleAuto() {
+      if(mhArenaSession){autoMode=!autoMode;mhArenaPanel(mhArenaSession);mhArenaAuto();return;}
       autoMode = !autoMode;
       if(!autoMode) mhStopChain();
       try { localStorage.setItem('auto_battle', autoMode ? '1' : '0'); } catch (e) {}
@@ -8043,6 +8045,7 @@ cfgOnApply(() => {
       if (!_rpTm) _rpTm = setTimeout(() => { _rpTm = 0; _rpLast = performance.now(); try { refreshPanelNow(); } catch (e) {} }, 100);
     }
     function refreshPanelNow() {
+      if(mhArenaSession){mhArenaPanel(mhArenaSession);return;}
       if (pvp) { renderPvpPanel(); return; }
       scheduleEnemyBars();
       if (bossB) bbtBossBar();
@@ -9046,6 +9049,7 @@ async function startPreparedWave(tok, versus) {
 
     // Đánh thường (chạm thẻ tướng) hoặc ulti (chạm cầu nộ) — người chơi tự chọn tướng nào đánh trước
     async function heroAct(i, type, fromAuto = false) {
+      if(mhArenaSession){mhArenaPickAction(i,type);return;}
       if (autoMode && !fromAuto) return;
       const u = waveUnits.heroes[i];
       if (!u || !isPlayerTurn || busy || !u.alive || u.acted) return;
@@ -9105,6 +9109,7 @@ async function startPreparedWave(tok, versus) {
     }
 
     function closeBattle() {
+      if(mhArenaSession){mhArenaCancel();return;}
       mhStopChain();
       if (bossB && !bossB.fin) { if (confirm('Thoát trận? Sát thương đã gây vẫn được tính và mất 1 lượt.')) bossFinish('ĐÃ THOÁT'); return; }
       mh13Capture=null;
@@ -14322,5 +14327,86 @@ function mhMainQuickLuan(){if(!BLANK_START||!team.length)return scToast('Hãy x�
 function mhMainManualPve(stage,battle){if(!BLANK_START||!team.length)return scToast('Hãy xếp đội hình');if(confirm('Đánh tay server V2: chọn tướng và chiêu từng lượt, dùng thể lực ngay khi bắt đầu. Tiếp tục?'))return mhLegacyProgress8({op:'manualStart',stage,battle});if(confirm('Hủy trận đánh tay server đang lưu?'))return mhLegacyProgress8({op:'manualCancel'});}
 function mhMainManualBoss(){if(!BLANK_START||!team.length||!bbCur)return scToast('Hãy chọn Boss và đội hình');const [index,ct]=bbCur;if(confirm('Đánh tay Boss server V2: trừ 1 lượt ngay khi bắt đầu; hủy không hoàn lại. Tiếp tục?')){document.getElementById('boss-modal').style.display='none';return mhLegacyProgress8({op:'manualBossStart',index,ct:!!ct});}if(confirm('Hủy trận đánh tay server đang lưu?'))return mhLegacyProgress8({op:'manualCancel'});}
 function mhManualEventLabel(e,teams){const names={};for(const [i,t] of [teams.ally,teams.enemy].entries())for(const u of t)names[i+':'+u.slot]=u.name;const from=names[e.unit]||'Boss/hiệu ứng',to=names[e.target]||'';if(e.kind==='hit')return e.hit===false?`${from} → ${to}: Né tránh`:`${from} → ${to}: -${e.amount||0} HP${e.crit?' • Bạo kích':''}${e.pierce?' • Xuyên giáp':''}`;if(e.kind==='ult')return from+' • Tuyệt kỹ';if(e.kind==='heal'||e.kind==='hpReturn')return from+' • Hồi '+(e.amount||0)+' HP';if(e.kind==='mod')return from+' • '+(e.delta>=0?'+':'')+e.delta+' '+e.stat+' ('+e.turns+' lượt)';const labels={stun:'Choáng',silence:'Câm lặng',noBuff:'Cấm tăng ích',noHeal:'Cấm hồi máu',cleanse:'Thanh tẩy',immortal:'Bất tử',immune:'Miễn nhiễm',reflect:'Phản sát thương',blast:'Bộc phát',burn:'Thiêu đốt',poison:'Trúng độc',skip:'Mất lượt',explode:'Bộc phát',hpCut:'Cắt sinh lực'};return from+' • '+(labels[e.kind]||e.kind)+(Number.isFinite(e.amount)?' '+e.amount:'');}
-function mhManualPick(r){return new Promise(resolve=>{const el=document.createElement('div');el.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#101c29;color:#fff;overflow:auto;padding:16px;font:16px sans-serif';const text=(v,tag='div',parent=el)=>{const x=document.createElement(tag);x.textContent=v;parent.appendChild(x);return x;};const btn=(label,value)=>{const x=document.createElement('button');x.className='btn-attack';x.style.cssText='margin:5px;padding:10px';x.textContent=label;x.onclick=()=>{el.remove();resolve(value);};el.appendChild(x);};text(r.mode==='boss'?'Boss Bang • Đánh tay server V2':'Đánh tay server V2 • Ải '+r.stage+' Bàn '+r.battle,'h2');text((r.mode==='boss'?'':'Trận '+r.view.wave+'/4 • ')+'Hiệp '+r.view.round);const events=r.view.events||[];for(let i=0;i<2;i++){text(i===0?'Phe ta':'Phe địch','h3');for(const u of r.view.teams[i===0?'ally':'enemy']){const key=i+':'+u.slot;const row=text(u.name+' • HP '+u.hp+'/'+u.max+' • Nộ '+u.rage);row.style.cssText='padding:6px;border-bottom:1px solid #34465a';const bar=document.createElement('div');bar.style.cssText='height:8px;background:#374151;border-radius:4px;overflow:hidden;margin-top:4px';const fill=document.createElement('div');fill.style.cssText='height:100%;background:'+(i?'#ef4444':'#22c55e')+';width:'+Math.max(0,Math.min(100,u.max?u.hp/u.max*100:0))+'%';bar.appendChild(fill);row.appendChild(bar);const last=events[events.length-1];if(last&&(last.target===key||last.unit===key)&&typeof row.animate==='function'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)row.animate([{opacity:.5},{opacity:1}],{duration:350});}}if(events.length){text('Nhật ký chiến đấu','h3');for(const e of events.slice(-8))text(mhManualEventLabel(e,r.view.teams));}text('Chọn tướng và hành động:','h3');for(const c of r.view.choices){btn(c.name+' — Đánh thường',{slot:c.slot,kind:'normal'});if(c.ult)btn(c.name+' — Tuyệt kỹ',{slot:c.slot,kind:'ult'});}btn('Hủy trận',{cancel:true});document.body.appendChild(el);});}
-async function mhManualLoop(r,ctx){while(!r.done){const start=Date.now();const choice=await mhManualPick(r);if(Date.now()-start<1100)await new Promise(resolve=>setTimeout(resolve,1100-(Date.now()-start)));if(clUser?.uid!==ctx.uid||clEp!==ctx.ep||clSidGet()!==ctx.sid)throw Error('Phiên đã thay đổi');const q=choice.cancel?{op:'manualCancel',session:r.session}:{op:'manualStep',session:r.session,...choice};const requestId=mh20NewId(),expectedT=r.t;_lsSet.call(localStorage,mhClaimKey(ctx.uid),'progress:'+requestId);const reply=await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyProgress',...q,expectedT,ep:ctx.ep,sid:ctx.sid,requestId});if(!Number.isSafeInteger(reply?.data?.t)||reply.data.t<=expectedT)throw Error('Chưa xác nhận lượt');r=reply.data;}return r;}
+/* Server-authoritative battle, rendered in the original arena. Never run the
+   legacy damage, reward, or enemy-turn functions for these sessions. */
+var mhArenaSession=null;
+function mhArenaPickAction(slot,kind){
+ const s=mhArenaSession;if(!s||!s.choose)return;
+ const c=s.choices.find(x=>x.slot===slot);
+ if(c&&(kind==='normal'||(kind==='ult'&&c.ult)))s.choose({slot,kind});
+}
+function mhArenaAuto(){
+ const s=mhArenaSession;if(!s)return;
+ clearTimeout(s.autoTimer);s.autoTimer=null;
+ if(!autoMode||!s.choose||!s.choices.length)return;
+ const c=s.choices.slice().sort((a,b)=>(heroById(b.id)?.spd||0)-(heroById(a.id)?.spd||0)||a.slot-b.slot)[0];
+ s.autoTimer=setTimeout(()=>{if(mhArenaSession===s&&autoMode)mhArenaPickAction(c.slot,c.ult?'ult':'normal');},Math.max(300,700*battleSlow));
+}
+function mhArenaCancel(){const s=mhArenaSession;if(s?.choose&&confirm('Thoát trận? Thể lực hoặc lượt Boss đã dùng không hoàn lại.'))s.choose({cancel:true});}
+function mhArenaPanel(s){
+ const cards=[],orbs=[];
+ for(let i=0;i<5;i++){
+  const u=s.units.get('0:'+i),c=s.choices.find(x=>x.slot===i),can=!!(s.choose&&c&&u?.alive);
+  if(!u){cards.push('<div class="pv-c empty"><div class="pv-cb"><div class="pv-p"></div><div class="pv-st"></div><div class="pv-b"></div><div class="pv-b"></div></div></div>');orbs.push('<div class="bf-orb empty"></div>');continue;}
+  // pvCard's existing HTML / portrait / HP / rage; only its click goes to server.
+  cards.push(pvCard(u,false,true,i).replace(/onclick="[^"]*"/,'onclick="mhArenaPickAction('+i+',\'normal\')"').replace(/pve-h(?!\w)/,'pve-h'+(can?' can':'')));
+  orbs.push('<div class="bf-orb '+(can&&c.ult?'ready ':'')+(u.alive?'':'dead')+'" onclick="mhArenaPickAction('+i+',\'ult\')">'+(can&&c.ult?'ULTI':Math.floor(u.rage)+'%')+'</div>');
+  u.el.style.cursor=can?'pointer':'';
+ }
+ document.getElementById('pv-panel').innerHTML='<div class="pv-row mine">'+cards.join('')+'</div>';
+ document.getElementById('bf-orbs').innerHTML=orbs.join('');
+ document.getElementById('bf-hint').textContent=s.choose?(autoMode?'TỰ ĐỘNG: máy chủ xác nhận từng lượt':'Chạm tướng để đánh thường • chạm cầu để tuyệt kỹ'):'Đang xác nhận lượt...';
+ updateAutoBtn();updateSlowBtn();scheduleEnemyBars();
+}
+function mhArenaRender(r,s){
+ const v=r.view, wave=v.wave||1, rebuild=s.wave!==wave;
+ if(rebuild){document.getElementById('bf-units').textContent='';s.units.clear();s.wave=wave;s.events=[];setBattleBg();}
+ document.getElementById('ui-stage-title').textContent=r.mode==='boss'?'Boss Bang':'Ải '+r.stage+' - Bàn '+r.battle;
+ document.getElementById('ui-wave-title').textContent=(r.mode==='boss'?'':'Trận '+wave+'/4 • ')+'Hiệp '+v.round;
+ document.getElementById('ui-enemy-name').textContent=v.teams.enemy.map(u=>u.name).join(' • ');
+ const next=new Map();
+ for(const [side,arr] of [v.teams.ally,v.teams.enemy].entries()){
+  const pos=HERO_POS[Math.max(1,Math.min(5,arr.length))];
+  arr.forEach((x,i)=>{
+   const k=side+':'+x.slot,h=heroById(x.id);let u=s.units.get(k);
+   if(u&&u.id!==x.id){u.el.remove();u=null;}
+   if(!u){const p=pos[i]||pos[0];u=makeUnit(side?'enemy':'hero',h?heroIcon(h):'⚔',side?100-p[0]:p[0],p[1]+HERO_DY,x.max,0,false,'');u.id=x.id;u.emoji=h?heroIcon(h):'⚔';u.el.querySelector('.bf-name').textContent=x.name;applyRole(u);if(!side)u.el.onclick=()=>mhArenaPickAction(x.slot,'normal');}
+   Object.assign(u,{hp:x.hp,max:x.max,rage:x.rage,alive:x.hp>0,acted:side?false:!v.choices.some(c=>c.slot===x.slot)});
+   u.el.classList.toggle('dead',!u.alive);next.set(k,u);
+  });
+ }
+ for(const [k,u] of s.units)if(!next.has(k))u.el.remove();s.units=next;
+ waveUnits={heroes:v.teams.ally.map(x=>next.get('0:'+x.slot)),enemies:v.teams.enemy.map(x=>next.get('1:'+x.slot))};
+ next.forEach(u=>setHpBar(u));
+ const events=v.events||[], old=s.events||[];let overlap=Math.min(old.length,events.length);
+ while(overlap&&JSON.stringify(old.slice(-overlap))!==JSON.stringify(events.slice(0,overlap)))overlap--;
+ if(!rebuild||!s.started){for(const e of events.slice(overlap)){
+  const actor=next.get(e.unit),target=next.get(e.target)||actor;
+  if(!target)continue;
+  if(e.kind==='hit'&&e.hit!==false&&Number.isFinite(e.amount)){dmgPop(target,e.amount,!!e.crit,0);if(target.el.animate)target.el.animate([{opacity:.45},{opacity:1}],{duration:230});}
+  else if(e.kind==='heal'||e.kind==='hpReturn')floatText(target,'+'+(e.amount||0)+' HP');
+  else if(e.kind==='ult')floatText(actor||target,'TUYỆT KỸ');
+  else floatText(target,mhManualEventLabel(e,v.teams));
+ }}
+ s.events=events.slice();s.started=true;s.choices=v.choices.slice();
+}
+function mhManualPick(r){return new Promise(resolve=>{
+ const s=mhArenaSession;mhArenaRender(r,s);
+ s.choose=value=>{if(!s.choose)return;s.choose=null;clearTimeout(s.autoTimer);s.autoTimer=null;resolve(value);mhArenaPanel(s);};
+ mhArenaPanel(s);mhArenaAuto();
+});}
+async function mhManualLoop(r,ctx){
+ const arena=document.getElementById('battle-overlay');
+ const s={units:new Map(),wave:null,events:[],choices:[],choose:null,autoTimer:null};
+ mhArenaSession=s;battleToken++;clearTimeout(autoStepTimer);autoStepTimer=null;clearTimeout(_rpTm);_rpTm=0;
+ isPlayerTurn=false;busy=true;pvp=null;ghB=null;bossB=null;
+ arena.classList.remove('pvp-mode');document.getElementById('bf-cards').textContent='';
+ const skip=document.getElementById('pv-skip'),oldSkip=skip.style.display;skip.style.display='none';
+ arena.style.display='flex';clGate(false);
+ try{while(!r.done){const start=Date.now();const choice=await mhManualPick(r);if(Date.now()-start<1100)await new Promise(resolve=>setTimeout(resolve,1100-(Date.now()-start)));if(clUser?.uid!==ctx.uid||clEp!==ctx.ep||clSidGet()!==ctx.sid)throw Error('Phiên đã thay đổi');const q=choice.cancel?{op:'manualCancel',session:r.session}:{op:'manualStep',session:r.session,...choice};const requestId=mh20NewId(),expectedT=r.t;_lsSet.call(localStorage,mhClaimKey(ctx.uid),'progress:'+requestId);const reply=await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyProgress',...q,expectedT,ep:ctx.ep,sid:ctx.sid,requestId});if(!Number.isSafeInteger(reply?.data?.t)||reply.data.t<=expectedT)throw Error('Chưa xác nhận lượt');r=reply.data;}return r;}finally{
+  clearTimeout(s.autoTimer);s.choose=null;mhArenaSession=null;
+  clGate(true,'Đang đồng bộ dữ liệu trận đấu...');arena.style.display='none';skip.style.display=oldSkip;
+  battleToken++;cancelEnemyBars();stopHeroSounds();window.HBNPerf?.release();
+  document.getElementById('bf-units').textContent='';waveUnits={heroes:[],enemies:[]};busy=false;isPlayerTurn=false;
+ }
+}
