@@ -1,7 +1,0 @@
-'use strict';
-const {onSchedule}=require('firebase-functions/v2/scheduler');
-const {getFirestore}=require('firebase-admin/firestore');
-// Expired winners receive TEST items even if no client opens guild view.
-async function settle(db,ref,now){return db.runTransaction(async tx=>{const s=await tx.get(ref),g=s.data();if(!g)return;const due=Object.values(g.lots||{}).filter(l=>l.winner&&l.exp<=now);const wallets=new Map();for(const l of due){if(wallets.has(l.winner))continue;const wr=db.doc('mh16_wallets/'+l.winner),ws=await tx.get(wr);if(!ws.exists)throw Error('Missing escrow wallet');wallets.set(l.winner,{ref:wr,w:ws.data()});}for(const l of due){const w=wallets.get(l.winner).w;w.items=w.items||{};const n=(w.items[l.name]||0)+l.qty;if(!Number.isSafeInteger(n)||n>1e12)throw Error('Wallet item cap');w.items[l.name]=n;delete g.lots[l.id];}g.nextLotAt=Math.min(Number.MAX_SAFE_INTEGER,...Object.values(g.lots||{}).filter(l=>l.winner).map(l=>l.exp));for(const {ref,w} of wallets.values())tx.set(ref,w);tx.set(ref,g);return due.length;});}
-exports.serverGuildTick=onSchedule({schedule:'every 1 minutes',timeZone:'Asia/Ho_Chi_Minh',region:'us-central1',maxInstances:1,timeoutSeconds:540},async()=>{const db=getFirestore(),now=Date.now();if((await db.doc('game_config/operations').get()).data()?.maintenance===true)return;const q=await db.collection('mh15_guilds').where('nextLotAt','<=',now).orderBy('nextLotAt').limit(20).get();for(const s of q.docs){try{await settle(db,s.ref,now);}catch(e){console.error('mh17 auction',s.id,e.message);}}});
-exports.settle=settle;
