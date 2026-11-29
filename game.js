@@ -3934,6 +3934,7 @@ function addAccExp(n) {
       const base = 'translate(-50%,-50%)';
       const go = `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
       const oldHint = u.el.style.willChange, animations = []; u.el.style.willChange = 'transform';
+      let returning = false;   // đã bắt đầu quay về: dọn animation trễ để tướng sau ra đòn ngay
       try {
       animations.push(u.el.animate([{ transform: base }, { transform: go }], { duration: 220, easing: 'ease-out', fill: 'forwards' }));
       await sleep(230); if (tok !== battleToken) return;
@@ -3944,9 +3945,12 @@ function addAccExp(n) {
         await sleep(150); if (tok !== battleToken) return;
       }
       animations.push(u.el.animate([{ transform: go }, { transform: base }], { duration: 220, fill: 'forwards' }));
-      await sleep(230);
-      u.el.getAnimations().forEach(a => a.cancel());
-      } finally { animations.forEach(a => a.cancel()); u.el.style.willChange = oldHint; }
+      returning = true;
+      await sleep(battleFast ? 0 : 30);   // không đợi quay về xong (trước đây khựng ~230ms giữa 2 tướng)
+      } finally {
+        const cleanup = () => { try { animations.forEach(a => a.cancel()); } catch (e) {} u.el.style.willChange = oldHint; };
+        if (returning && !battleFast) setTimeout(cleanup, 240); else cleanup();
+      }
     }
 
     
@@ -7964,7 +7968,7 @@ cfgOnApply(() => {
           const h=hs[i];
           heroAct(i, (h.alwaysUlt || h.rage>=100) && !ultBlocked(h) ? 'ult' : 'normal', true);
         } else endTurn();
-      }, seqT(40));
+      }, 0);
     }
 
 ;
@@ -8576,7 +8580,6 @@ cfgOnApply(() => {
           if (tok !== battleToken) return;
           mh13Frame(replayUlt?'ult':'normal',u);
           refreshPanel();
-          await sleep(40); if (tok !== battleToken) return;
           if (ended()) return;
         }
         // hết hiệp (2 bên đã ra đòn xong): mọi tướng còn sống hồi máu theo chỉ số hồi máu
@@ -9594,7 +9597,7 @@ const clHasLocal = () => SV_KEYS.some(k => _lsGet.call(localStorage, k) !== null
 function clMsg(t, ok) { ['cl-msg', 'lg-msg', 'rg-msg'].forEach(id => { const e = document.getElementById(id); if (!e) return; e.style.color = ok === false ? '#f87171' : '#4ade80'; e.innerText = t || ''; }); }
 
 // Mỗi khi game ghi dữ liệu -> đánh dấu thay đổi và tự đẩy lên đám mây sau 10 giây (không bị dời lại nếu đã hẹn giờ)
-let clSaveRevision = 0, clSaveFlight = null, clSaveConflict = false;
+let clSaveRevision = 0, clSaveFlight = null, clSaveConflict = false, clFailN = 0;   // clFailN: số lần lưu lỗi liên tiếp -> giãn thời gian thử lại
 const mh12BaseKey=uid=>'mh12_save_base_'+uid;
 function mh12Base(uid){try{const x=JSON.parse(_lsGet.call(localStorage,mh12BaseKey(uid)));return x&&Number.isSafeInteger(x.t)&&Number.isSafeInteger(x.ep)?x:null;}catch(e){return null;}}
 function mh12SetBase(uid,t,ep){if(t===null)_lsDel.call(localStorage,mh12BaseKey(uid));else _lsSet.call(localStorage,mh12BaseKey(uid),JSON.stringify({t,ep}));}
@@ -9711,15 +9714,15 @@ async function clPush() {
       if (!clUser || clUser.uid !== uid || clWiping || clSidGet()!==sid) return false;
       mh12SetBase(uid,t,ep);
       if (clSaveRevision === rev) { _lsSet.call(localStorage, 'cloud_local_t', String(t)); clDirty = false; } else { _lsSet.call(localStorage,'cloud_local_t',String(Math.max(clLocalT(),t+1))); }
-      clSetOwner(uid);
+      clFailN = 0; clSetOwner(uid);
       clPublishPvp().catch(() => {});
       clSnap(data, t).catch(() => {});
       clMsg(clDirty ? '☁️ Đang lưu thay đổi mới...' : '☁️ Đã lưu lên đám mây ' + new Date().toLocaleTimeString());
       return true;
-    } catch (e) { clDirty = true; if(e?.code==='functions/aborted'){await mh12ResolveConflict(uid);return false;} if (e && (e.code === 'permission-denied'||e.code==='functions/permission-denied')) {clCheckCtl();} clMsg(clErr(e), false); return false; }
+    } catch (e) { clDirty = true; clFailN++; console.warn('saveProgressTest', e?.code, e?.message); if(e?.code==='functions/aborted'){await mh12ResolveConflict(uid);return false;} if (e && (e.code === 'permission-denied'||e.code==='functions/permission-denied')) {clCheckCtl();} clMsg(clErr(e), false); return false; }
   })();
   try { return await clSaveFlight; }
-  finally { clSaveFlight = null; if (clDirty && !clTimer && !clWiping && !clSaveConflict && clUser && clReady === clUser.uid) clTimer = setTimeout(clPush, 2500); }
+  finally { clSaveFlight = null; if (clDirty && !clTimer && !clWiping && !clSaveConflict && clUser && clReady === clUser.uid) clTimer = setTimeout(clPush, Math.min(60000, 2500 * Math.pow(2, Math.min(clFailN, 5)))); }
 }
 // Đăng "ảnh chụp" đội hình Tỷ Võ (chỉ số đã tính đủ trang bị / Bảo Vật / cộng dồn Tỷ Võ) để tài khoản khác đấu được với mình
 async function clPublishPvp() {
@@ -9915,7 +9918,7 @@ function clRender() {
   } else if (clUser) {
     const n = (clUser.email || '').replace(CL_DOMAIN, '');
     box.innerHTML = '<div class="cl-status">Đang đăng nhập: <b>' + n + '</b><br>Tiến trình tự động lưu lên đám mây sau 10 giây kể từ khi thay đổi.</div>' +
-      '<div class="md-acts"><button class="btn-attack" onclick="clPush()">☁️ Lưu ngay</button><button class="btn-close-battle" onclick="clLogout()">Đăng xuất</button></div>' + '<button class="btn-attack" onclick="mh12ExportRecovery()">Xuất bản lưu khôi phục</button>';
+      '<div class="md-acts"><button class="btn-attack" onclick="clPush()">☁️ Lưu ngay</button><button class="btn-close-battle" onclick="clLogout()">Đăng xuất</button></div>';
   } else {
     box.innerHTML = '<div class="cl-status">Tạo tài khoản (hoặc đăng nhập) để chơi tiếp trên mọi máy và mọi web.</div>' +
       '<input class="cl-in" id="cl-user" placeholder="Tên tài khoản (a-z, 0-9, _)" autocapitalize="none" autocomplete="username" maxlength="20">' +
