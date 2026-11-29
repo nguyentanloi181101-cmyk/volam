@@ -1877,7 +1877,7 @@ window.renderStages = function () {
     function toggleHero(id) {
       const k = teamSlots.indexOf(id);
       if (k >= 0) { if (team.length === 1) return; teamSlots[k] = null; }
-      else { const e = teamSlots.indexOf(null); if (e < 0 || !heroIsOwned(id)) return; teamSlots[e] = id; }
+      else { const e = teamSlots.indexOf(null); if (e < 0 || !heroIsOwned(id)) return; if(supIds.includes(id)){supIds=supIds.map(x=>x===id?null:x);supSave();} teamSlots[e] = id; }
       teamSync(); teamSave();
       renderTeam();
     }
@@ -8355,6 +8355,7 @@ cfgOnApply(() => {
       const v = prompt('Đổi tên hiển thị (trang chủ & Tỷ Võ), 2–16 ký tự:', pvName()); if (v === null) return;
       const n = pvCleanName(v);
       if (n.length < 2) { alert('Tên cần từ 2 ký tự trở lên (không dùng các ký tự < > & dấu nháy).'); return; }
+      if(BLANK_START)return mhLegacyProgress8({op:'playerRename',name:n});
       try { localStorage.setItem('player_name', n); } catch (e) {}
       applyPlayerName();
       try { renderPvp(); } catch (e) {}
@@ -9245,15 +9246,16 @@ cfgOnApply(() => {
 });
 let mailState = (() => { const s = loadJSON('mail_state'); return { first: typeof s.first === 'string' ? s.first : '', claimed: (s.claimed && typeof s.claimed === 'object') ? s.claimed : {}, letters: (s.letters && typeof s.letters === 'object') ? s.letters : {} }; })();
 const mailSave = () => saveJSON('mail_state', mailState);
-const mailDayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const mailDayKey = d => d.toISOString().slice(0,10);
 const mailDayText = k => k.split('-').reverse().join('/');
 // Các ngày có thư (mới nhất trước): từ ngày đầu chơi tới hôm nay, tối đa MAIL_DAYS ngày
 function mailDays() {
-  const today = new Date(); today.setHours(12, 0, 0, 0);
-  if (!mailState.first) { mailState.first = mailDayKey(today); mailSave(); }
+  const today = new Date(Date.now()+7*3600e3); today.setUTCHours(12,0,0,0);
+  if (!mailState.first && !BLANK_START) { mailState.first = mailDayKey(today); mailSave(); }
+  const first=mailState.first||mailDayKey(today);
   if (!MAIL_DAILY_ON) return [];
   const days = [];
-  for (let i = 0; i < MAIL_DAYS; i++) { const d = new Date(today); d.setDate(d.getDate() - i); const k = mailDayKey(d); if (k >= mailState.first) days.push(k); }
+  for (let i = 0; i < MAIL_DAYS; i++) { const d = new Date(today); d.setUTCDate(d.getUTCDate() - i); const k = mailDayKey(d); if (k >= first) days.push(k); }
   return days;
 }
 // Thư có danh sách uids chỉ hiện cho đúng những tài khoản đó (admin gửi riêng); không có uids = gửi cho tất cả
@@ -9306,15 +9308,18 @@ function updateMailBadge() {
 }
 function mailDone(got) { mailSave(); renderMail(); updateMailBadge(); if (got && typeof scToast === 'function') scToast('🎁 Nhận: ' + got); if (typeof clPush === 'function') { try { clPush(); } catch (e) {} } }
 function mailClaim(k) {
+  if(BLANK_START)return mhLegacyProgress8({op:'mailDay',day:k});
   if (mailState.claimed[k] || !mailDays().includes(k)) return;
   mailState.claimed[k] = true; mailDone(rwGrantAll(MAIL_GIFTS));
 }
 function mailClaimAll() {
+  if(BLANK_START)return mhLegacyProgress8({op:'mailAll'});
   const list = mailUnclaimed(); if (!list.length) return;
   const got = []; list.forEach(k => { mailState.claimed[k] = true; got.push(rwGrantAll(MAIL_GIFTS)); });
   mailDone(got[0] ? got.length + ' ngày quà hằng ngày' : '');
 }
 function mailClaimLetter(id) {
+  if(BLANK_START)return mhLegacyProgress8({op:'mailLetter',id});
   const l = mailLetters().find(x => x.id === id); if (!l || mailState.letters[id]) return;
   mailState.letters[id] = true; mailDone(rwGrantAll(l.gifts));
 }
@@ -9339,7 +9344,7 @@ function renderMail() {
   }).join('');
   document.getElementById('mail-list').innerHTML = (P + L + D) || '<div class="set-note" style="text-align:center">Hộp thư trống.</div>';
 }
-function openMail() { mailInboxFetch(); renderMail(); document.getElementById('mail-modal').style.display = 'flex'; }
+function openMail() { if(BLANK_START&&!mailState.first)return mhLegacyProgress8({op:'mailInit'}); mailInboxFetch(); renderMail(); document.getElementById('mail-modal').style.display = 'flex'; }
 function closeMail() { document.getElementById('mail-modal').style.display = 'none'; }
 updateMailBadge();
 setInterval(updateMailBadge, 60000);
@@ -12198,6 +12203,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
   }
 
   window.kmUpgrade = function (times) {
+    if(BLANK_START)return mhLegacyProgress8({op:'meridian',id:kmHero,index:kmNode,n:times});
     const id = kmHero, i = kmNode, req = kmReq(i);
     if (!kmOpenN(id, i)) return renderNode('Cần kích hoạt chấm mạch trước.');
     const left = req - kmPts(id, i); if (left <= 0) return renderNode('Chấm mạch này đã đủ điểm.');
@@ -12898,6 +12904,8 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
   const stockAdd = (s, k, lv, n) => { s.stock[k][lv] = Math.max(0, stockN(s, k, lv) + n); if (!s.stock[k][lv]) delete s.stock[k][lv]; };
   function gemSync() {   // ngọc trong Kho → kho ngọc cấp 1; ngọc gắn vào trang bị đã mất → trả về kho ngọc
     const s = gst(); let ch = false;
+    // Main game: preview pending grade-1 gems without consuming the real bag locally.
+    if(BLANK_START){GEM_TYPES.forEach(t=>{const q=skbQty(t.name);if(q>0)stockAdd(s,t.k,1,q);});Object.keys(s.slot).forEach(eid=>{if(!eqBag.some(it=>String(it.id)===eid)){(s.slot[eid]||[]).forEach(g=>{if(g)stockAdd(s,g.t,g.lv,1);});delete s.slot[eid];}});return s;}
     GEM_TYPES.forEach(t => { const q = skbQty(t.name); if (q > 0 && skbSpend(t.name, q)) { stockAdd(s, t.k, 1, q); ch = true; } });
     Object.keys(s.slot).forEach(eid => {
       if (eqBag.some(i => String(i.id) === eid)) return;
@@ -13086,6 +13094,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
   window.egFrame = function (f) { window._egFrame = f; gemRender(); };
   window.egTab = function (k) { window._egTab = k; gemRender(); };
   window.egUpStock = function (k, lv) {
+    if(BLANK_START)return mhLegacyProgress8({op:'gemStock',kind:k,lv});
     const s = gst(), mats = gemMats(lv);
     if (lv >= gemMax()) return;
     if (stockN(s, k, lv) < 1 || stockN(s, k, 1) - (lv === 1 ? 1 : 0) < mats) return toast(`Cần ${mats} ngọc cấp 1 cùng loại`);
@@ -13105,15 +13114,18 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
     }
   };
   window.egPut = function (eid, i, k, lv) {
+    if(BLANK_START)return mhLegacyProgress8({op:'gemPut',item:eid,index:i,kind:k,lv});
     const s = gst(), arr = s.slot[eid] = s.slot[eid] || [null, null, null];
     if (arr[i] || stockN(s, k, lv) < 1) return;
     stockAdd(s, k, lv, -1); arr[i] = { t: k, lv }; gsave(s); modalClose(); gemRefresh();
   };
   window.egTake = function (eid, i) {
+    if(BLANK_START)return mhLegacyProgress8({op:'gemTake',item:eid,index:i});
     const s = gst(), arr = s.slot[eid]; if (!arr || !arr[i]) return;
     stockAdd(s, arr[i].t, arr[i].lv, 1); arr[i] = null; gsave(s); modalClose(); gemRefresh();
   };
   window.egUpSlot = function (eid, i) {
+    if(BLANK_START)return mhLegacyProgress8({op:'gemUpgrade',item:eid,index:i});
     const s = gst(), arr = s.slot[eid], g = arr && arr[i]; if (!g || g.lv >= gemMax()) return;
     const mats = gemMats(g.lv); if (stockN(s, g.t, 1) < mats) return toast(`Cần ${mats} ngọc cấp 1 cùng loại`);
     stockAdd(s, g.t, 1, -mats); g.lv++; gsave(s); modalClose(); gemRefresh(); egSlot(eid, i);
@@ -13179,6 +13191,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
     const it = eqBag.find(x => x.id === eid), p = pT(k); if (!it || !p) return;
     if (skbQty(p.name) < PHU_COST) return toast(`Cần ${PHU_COST} ${p.name}`);
     if (it.phu && it.phu !== k && !confirm('Thay phù cũ trên món này? Phù cũ sẽ mất.')) return;
+    if(BLANK_START)return mhLegacyProgress8({op:'phuPut',item:eid,kind:k});
     if (!skbSpend(p.name, PHU_COST)) return;
     it.phu = k; eqSave(); modalClose(); phuRender();
     try { if ($('hero-modal').style.display === 'flex' && detailId !== null) openHeroDetail(detailId); } catch (e) {}
@@ -13201,7 +13214,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
     PHU_TYPES.forEach(x => { const c = $('ep-d-' + x.k); if (c) c.classList.toggle('sel', x.k === k); });
     const f = $('ep-fx'); if (f) f.innerHTML = `<b style="color:${p.col}">${p.name}</b>: ${p.fx}<br><small>${phuStatsTxt(k)}</small>`;
   };
-  window.epClear = function (eid) { const it = eqBag.find(x => x.id === eid); if (!it) return; delete it.phu; eqSave(); modalClose(); phuRender(); };
+  window.epClear = function (eid) { if(BLANK_START)return mhLegacyProgress8({op:'phuClear',item:eid}); const it = eqBag.find(x => x.id === eid); if (!it) return; delete it.phu; eqSave(); modalClose(); phuRender(); };
 
   window.openEqGem = function () { switchScreen('eqgem'); gemRender(); };
   window.openEqPhu = function () { switchScreen('eqphu'); phuRender(); };
@@ -13375,8 +13388,8 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
   const toast = t => { try { scToast(t); } catch (e) {} };
   const f = n => { try { return fmtN(n); } catch (e) { return String(n); } };
   const asList = v => rwList(Array.isArray(v) ? v : (v && typeof v === 'object' ? [v] : []));
-  const dayKey5 = () => { const t = new Date(Date.now() - 5 * 3600e3); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); };
-  const dayKey0 = () => { const t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); };
+  const dayKey5 = () => { const t = new Date(Date.now()+2*3600e3); return t.getUTCFullYear() + '-' + (t.getUTCMonth()+1) + '-' + t.getUTCDate(); };
+  const dayKey0 = () => { const t = new Date(Date.now()+7*3600e3); return t.getUTCFullYear() + '-' + (t.getUTCMonth()+1) + '-' + t.getUTCDate(); };
   const refreshTop = () => { try { updateGold(); } catch (e) {} try { staRender(); } catch (e) {} try { tickBadge(); } catch (e) {} };
 
   /* ---------- giao diện ---------- */
@@ -13478,7 +13491,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
 
   /* ---------- Báo Danh ---------- */
   const ddCfg = () => { const a = cfgGet('kyngo.diemdanh', []); return Array.from({ length: 15 }, (_, i) => asList(a && typeof a === 'object' ? a[i] : null)); };
-  const ddSync = () => { if (st.dd.n >= 15 && st.dd.last !== dayKey5()) { st.dd.n = 0; save(); } };
+  const ddSync = () => { if (st.dd.n >= 15 && st.dd.last !== dayKey5()) { st.dd.n = 0; if(!BLANK_START)save(); } };
   const ddCan = () => { ddSync(); return st.dd.last !== dayKey5(); };
   function renderDD() {   // nền = giao-dien/diem-danh.webp (20 ô, nền trong suốt); game dùng 15 ngày = 3 hàng đầu, hàng 4 là thanh nút Báo Danh
     ddSync(); const cfg = ddCfg(), n = st.dd.n, can = ddCan(), LEFT = [10.4, 26.6, 42.8, 58.8, 75.0], TOP = [28.3, 42.7, 57.3];
@@ -13486,7 +13499,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
       return `<div class="ky-ddc ${done ? 'done' : ''} ${cur ? 'cur' : ''}" style="left:${LEFT[i % 5]}%;top:${TOP[Math.floor(i / 5)]}%"><span class="ky-d">${i + 1}</span>${c ? c.ico + '<small>×' + f(c.n) + (l.length > 1 ? '+' : '') + '</small>' : ''}${done ? '<span class="ky-ck">✔</span>' : ''}</div>`; }).join('');
     $('ky-body').innerHTML = `<div class="ky-bv dd">${cells}<div class="ky-ddbar"><div class="ky-ddt">Đã nhận <b>${n}/15</b> ngày<br>Làm mới lúc 05h00 mỗi ngày</div><button class="ky-btn" ${can ? '' : 'disabled'} onclick="kyDD()">${can ? 'Báo Danh' : 'Đã báo danh'}</button></div></div>`;
   }
-  window.kyDD = function () {
+  window.kyDD = function () { if(BLANK_START)return mhLegacyProgress8({op:'kyDD'});
     if (!ddCan()) return;
     const l = ddCfg()[st.dd.n % 15], got = l.length ? rwGrantAll(l) : '';
     st.dd.n = Math.min(15, st.dd.n + 1); st.dd.last = dayKey5();
@@ -13504,7 +13517,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
       rows.map((lv, i) => { const can = accLevel >= lv;
         return `<div class="ky-bvr" style="top:${TOP[i]}%"><div class="ky-bvl"><span>Cấp ${lv}<br>nhận</span></div>${lvQ(lv).map((r, k) => `<div class="ky-bvq" style="left:${LEFT[k]}%">${cell(r)}</div>`).join('')}<div class="ky-bvb">${can ? `<button class="ky-btn" onclick="kyLV(${lv})">Nhận</button>` : ''}</div></div>`; }).join('') + '</div>';
   }
-  window.kyLV = function (lv) {
+  window.kyLV = function (lv) { if(BLANK_START)return mhLegacyProgress8({op:'kyLV',level:lv});
     if (st.lv[lv] || accLevel < lv) return;
     const l = lvQ(lv).filter(Boolean), got = l.length ? rwGrantAll(l) : '';
     st.lv[lv] = 1; save(); toast('🎁 Nhận quà cấp ' + lv + (got ? ': ' + got : '')); refreshTop(); renderLV();
@@ -13537,7 +13550,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
     const c = i % sh.cols, r = Math.floor(i / sh.cols) % sh.rows, x0 = Math.round(c * sh.w / sh.cols), x1 = Math.round((c + 1) * sh.w / sh.cols), y0 = Math.round(r * sh.h / sh.rows), y1 = Math.round((r + 1) * sh.h / sh.rows), cx = cv.getContext('2d');
     cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(sh.im, x0, y0, x1 - x0, y1 - y0, 0, 0, cv.width, cv.height);
   }
-  window.kyDK = function (pick) {
+  window.kyDK = function (pick) { if(BLANK_START)return mhLegacyProgress8({op:'kyDK',pick});
     if (busy) return;
     if (dkLeft() > 0) return toast('Chờ ' + clock(dkLeft()) + ' nữa mới chơi tiếp');
     const W = Math.floor(cfgNum('kyngo.daokiem.win', 500)), Ls = Math.floor(cfgNum('kyngo.daokiem.lose', 50));
@@ -13564,7 +13577,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
   /* ---------- Uống Rượu ---------- */
   const WIN = [[12, 14], [18, 20], [21, 23]];
   const pad = n => String(n).padStart(2, '0');
-  const ruouNow = () => { const h = new Date().getHours(); return WIN.findIndex(w => h >= w[0] && h < w[1]); };
+  const ruouNow = () => { const h = new Date(Date.now()+7*3600e3).getUTCHours(); return WIN.findIndex(w => h >= w[0] && h < w[1]); };
   const ruouSync = () => { if (st.ruou.day !== dayKey0()) st.ruou = { day: dayKey0(), done: [] }; };
   const ruouCan = () => { ruouSync(); const i = ruouNow(); return i >= 0 && !st.ruou.done[i]; };
   function renderRU() {
@@ -13573,7 +13586,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
       <div class="ky-ctr"><img src="giao-dien/icon-home/ruou.webp" alt="Rượu" style="height:96px;width:auto" onerror="this.outerHTML='<div class=&quot;ky-big&quot;>🍶</div>'"><button class="ky-btn" ${ruouCan() ? '' : 'disabled'} onclick="kyRU()">${ruouCan() ? 'Uống' : (i >= 0 ? 'Đã uống khung giờ này' : 'Chưa tới giờ')}</button></div>
       <div class="ky-note" style="font-weight:700">Thời gian uống rượu:${WIN.map((w, k) => `<br>${pad(w[0])}:00:00 - ${pad(w[1] - 1)}:59:59 ${st.ruou.done[k] ? '✔' : ''}`).join('')}</div>`;
   }
-  window.kyRU = function () {
+  window.kyRU = function () { if(BLANK_START)return mhLegacyProgress8({op:'kyRU'});
     if (!ruouCan()) return;
     const S = Math.floor(cfgNum('kyngo.ruou.sta', 100)); st.ruou.done[ruouNow()] = 1; save();
     staState.v += S; staSave(); toast('🍶 Uống rượu: +' + S + ' thể lực'); refreshTop(); renderRU();
@@ -13621,11 +13634,12 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
     } catch (e) {}
     return sp ? `<div class="ky-stand" style="${sty}">${sp}</div>` : `<div class="ky-pad-ico">${heroIcon(h)}</div>`;
   };
-  function phSync() { for (let i = 0; i < 5; i++) { const s = st.phai[i]; if (!s || !heroById(s.hero)) st.phai[i] = { hero: randHero(st.phai.filter(Boolean).map(x => x.hero)), start: 0 }; } st.phai.length = 5; }
+  function phSync() { if(BLANK_START)return; for (let i = 0; i < 5; i++) { const s = st.phai[i]; if (!s || !heroById(s.hero)) st.phai[i] = { hero: randHero(st.phai.filter(Boolean).map(x => x.hero)), start: 0 }; } st.phai.length = 5; }
   const phLeft = s => s.start ? Math.max(0, s.start + phHours() * 3600e3 - Date.now()) : 0;
   const clock = ms => { const t = Math.ceil(ms / 1000); return pad(Math.floor(t / 3600)) + ':' + pad(Math.floor(t % 3600 / 60)) + ':' + pad(t % 60); };
   function renderPH() {
-    phSync(); save();
+    if(BLANK_START&&st.phai.length!==5){$('ky-body').innerHTML='<button class="ky-btn" onclick="mhLegacyProgress8({op: &quot;kyPHInit&quot;})">Khởi tạo Phái Võ Hiệp</button>';return;}
+    phSync(); if(!BLANK_START)save();
     const pos = ['left:2%;top:max(125px,16%);z-index:1', 'right:2%;top:max(125px,16%);z-index:1', 'left:50%;top:50%;transform:translate(-50%,-42%);z-index:2', 'left:2%;bottom:1%;z-index:3', 'right:2%;bottom:1%;z-index:3'];   // hàng dưới z-index cao hơn → không bị hàng trên che tướng
     $('ky-body').innerHTML = `<div class="ky-pads">${st.phai.map((s, i) => {
       const h = heroById(s.hero), act = s.start && phLeft(s) > 0, fin = s.start && phLeft(s) <= 0;
@@ -13647,8 +13661,8 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
         <div class="ky-pm-inf"><div><b>Độ khó:</b> <span style="color:#fde047">★</span></div><div><b>Điều kiện:</b> Phái <span style="color:#fde68a;font-weight:800">${h.name}</span></div><div><b>Thời gian:</b> <span style="color:#fde68a">${clock(phHours() * 3600e3)}</span></div><div><b>Thưởng hoàn thành:</b></div><div class="ky-pm-rw">${rwHtml}</div></div></div>
       <div class="ky-ctr">${btn}<div class="ky-note">${warn}</div></div></div>`);
   };
-  window.kyPHGo = function (i) { const s = st.phai[i]; if (!s || s.start || !heroIsOwned(s.hero)) return; s.start = Date.now(); save(); closeModal(); renderPH(); toast('Đã phái ' + heroById(s.hero).name); };
-  window.kyPHGet = function (i) {
+  window.kyPHGo = function (i) { if(BLANK_START)return mhLegacyProgress8({op:'kyPHGo',index:i}); const s = st.phai[i]; if (!s || s.start || !heroIsOwned(s.hero)) return; s.start = Date.now(); save(); closeModal(); renderPH(); toast('Đã phái ' + heroById(s.hero).name); };
+  window.kyPHGet = function (i) { if(BLANK_START)return mhLegacyProgress8({op:'kyPHGet',index:i});
     const s = st.phai[i]; if (!s || !s.start || phLeft(s) > 0) return;
     const got = rwGrantAll(asList(cfgGet('kyngo.phai.reward', [])));
     st.phai[i] = { hero: randHero(st.phai.filter(Boolean).map(x => x.hero)), start: 0 }; save(); closeModal(); toast('🏯 Hoàn thành nhiệm vụ' + (got ? ': ' + got : '')); refreshTop(); renderPH();
@@ -13677,7 +13691,7 @@ cfgOnApply(evBadgeUpdate); document.addEventListener('DOMContentLoaded', evBadge
   window.kyRoll = function () {
     if (busy) return; const it = bagItems().find(x => x.name === selItem), M = Math.max(2, Math.floor(cfgNum('kyngo.dothan.mult', 3)));
     if (!it) return toast('Hãy chọn 1 món trong túi đồ'); if (!selNum) return toast('Hãy chọn 1 số từ 1 đến 6');
-    const q = Math.max(1, Math.min(it.qty, selQty)); if (!bagSpendN(it, q)) return toast('Không đủ vật phẩm'); busy = true;
+    const q = Math.max(1, Math.min(it.qty, selQty)); if(BLANK_START)return mhLegacyProgress8({op:'kyRoll',name:it.name,n:q,pick:selNum,pill:!!it.pill}); if (!bagSpendN(it, q)) return toast('Không đủ vật phẩm'); busy = true;
     const d = $('ky-dice'); d.classList.add('rolling'); $('ky-dres').textContent = 'Đang tung xúc xắc...'; const iv = setInterval(() => { d.innerHTML = dieFace(1 + Math.floor(Math.random() * 6)); }, 80);
     setTimeout(() => {
       clearInterval(iv); const r = 1 + Math.floor(Math.random() * 6); lastFace = r; d.classList.remove('rolling'); d.innerHTML = dieFace(r); d.classList.add('land');
@@ -14280,7 +14294,7 @@ async function mhLegacyProgress8(input){
     if(!Number.isSafeInteger(r?.data?.t)||r.data.t<=expectedT)throw Error('Chưa xác nhận phiên giao dịch');
     if(['manualStart','manualBossStart'].includes(input.op)&&!r.data.done)r={data:await mhManualLoop(r.data,{uid,ep,sid})};
     const rows=r.data.draws;const detail=Array.isArray(rows)?'\n'+rows.map(x=>(heroById(x.id)?.name||x.id)+(x.isNew?' — Tướng mới':' — +'+x.sh+' mảnh')).join('\n'):'';
-    const quick=mhMainQuickResult(r.data);alert((quick||'Giao dịch thành công.')+' Game sẽ đồng bộ lại.'+detail);
+    const quick=mhMainQuickResult(r.data);const side=r.data.op==='kyRoll'?'Xúc xắc: '+r.data.face+' | '+(r.data.win?'Thắng':'Thua')+' | '+r.data.delta:r.data.op==='kyDK'?(r.data.winner==='kiem'?'Kiếm':'Đao')+' thắng | '+r.data.delta+' vàng':'';alert((quick||side||'Giao dịch thành công.')+' Game sẽ đồng bộ lại.'+detail);
   }catch(e){
     if(!marked){mhClaimFlight=false;mhLegacyProgressBusy8=false;mailInboxBusy=false;clGate(false);scToast('Chưa giao dịch: '+(e.message||'Lỗi kết nối'));return;}
     alert('Chưa xác nhận được giao dịch: '+(e.message||'Lỗi mạng')+'. Game sẽ đồng bộ lại bản lưu, không tự gửi lại giao dịch.');
