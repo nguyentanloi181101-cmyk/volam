@@ -14378,18 +14378,66 @@ function mhArenaRender(r,s){
  for(const [k,u] of s.units)if(!next.has(k))u.el.remove();s.units=next;
  waveUnits={heroes:v.teams.ally.map(x=>next.get('0:'+x.slot)),enemies:v.teams.enemy.map(x=>next.get('1:'+x.slot))};
  next.forEach(u=>setHpBar(u));
- const events=v.events||[], old=s.events||[];let overlap=Math.min(old.length,events.length);
- while(overlap&&JSON.stringify(old.slice(-overlap))!==JSON.stringify(events.slice(0,overlap)))overlap--;
- if(!rebuild||!s.started){for(const e of events.slice(overlap)){
-  const actor=next.get(e.unit),target=next.get(e.target)||actor;
-  if(!target)continue;
-  if(e.kind==='hit'&&e.hit!==false&&Number.isFinite(e.amount)){dmgPop(target,e.amount,!!e.crit,0);if(target.el.animate)target.el.animate([{opacity:.45},{opacity:1}],{duration:230});}
-  else if(e.kind==='heal'||e.kind==='hpReturn')floatText(target,'+'+(e.amount||0)+' HP');
-  else if(e.kind==='ult')floatText(actor||target,'TUYỆT KỸ');
-  else floatText(target,mhManualEventLabel(e,v.teams));
- }}
- s.events=events.slice();s.started=true;s.choices=v.choices.slice();
+ s.events=(v.events||[]).slice();s.started=true;s.choices=v.choices.slice();
 }
+// Visual-only playback of confirmed server events. No calls to old attack/ultimate/hit/skillHit.
+const MH_ARENA_FX={
+ 0:[null,'tdeSlash1','tdeSlash4','tdeSlash5'],1:['thyCast','thyLeaf','thyLotus'],2:['hnCast'],3:['dcCast'],4:['ttpCast','ttpStorm','ttpBagua'],5:[null],6:['hmlCast','hmlFan'],7:[null],8:['tlUlt','tlDragon'],9:['dpCast','dpFire','dpClone'],10:['tyCast','tyOrb'],11:['vntCast','vntFlag'],12:['ddCast','ddRun'],13:[null],14:['dtCast'],15:[null,'tdToad'],16:[null,'vtdStorm'],17:['vtdCast','vtdStorm'],18:[null,'maHand','maPortal'],19:['tmCast'],20:['qaCast'],21:['hrCast'],22:['bqCast'],23:['tpUlt','tpTornado'],24:['dyUlt'],25:['qyUlt','qyPond','qyLeaf','qyLotus'],26:['dtgUlt','dtgForm'],27:['llgUlt','llgTower'],28:['nkUlt'],29:['ntUlt','ntWheel'],30:['saUlt'],31:['bgUlt'],32:['bctUlt'],33:['lqUlt'],34:['dlUlt','dlFx'],58316:['ldUlt'],63917:['ltUlt'],59787:[null,'ttinhWave'],61813:['hccUlt'],58271:['hdeUlt','hdeFx'],67926:['tuyetDeUlt','tuyetDeFx'],84621:['stinhUlt','stinhFx'],90770:['LTPCast','LTPFx'],86427:['PTDCast'],97950:['TMXTCast','TMXTFx'],91763:['TLNCast'],58372:['DPBBCast','DPBBFx'],73649:['DQCast','DQTornado']
+};
+const MH_ARENA_NORMAL={73649:['DQAtk'],58372:[null,'DPBBFx'],91763:[null,'TLNFx']};
+function mhArenaFxTime(ms){return Math.max(1,Math.round(seqT(ms)));}
+function mhArenaFxWait(ms){return new Promise(resolve=>setTimeout(resolve,mhArenaFxTime(ms)));}
+function mhArenaEventGroups(events){const out=[];let g=null;for(const e of events){if(['normal','ult','bossCast'].includes(e.kind)){if(e.kind==='ult'&&e.unit==='1:cast'&&g?.action?.kind==='bossCast'){g.events.push(e);continue;}g={action:e,events:[]};out.push(g);}else{if(!g){g={action:null,events:[]};out.push(g);}g.events.push(e);}}return out;}
+function mhArenaEventUnit(s,key){return s.units.get(key==='1:cast'?'1:0':key);}
+function mhArenaShowEvent(s,e,teams){
+ const actor=mhArenaEventUnit(s,e.unit),target=mhArenaEventUnit(s,e.target)||actor;if(!target)return;
+ if(e.kind==='hit'&&e.hit===false){floatText(target,'NÉ');return;}
+ if(Number.isFinite(e.hp)&&e.kind!=='ult'){
+  target.hp=Math.max(0,Math.min(target.max,e.hp));target.alive=target.hp>0;setHpBar(target);target.el.classList.toggle('dead',!target.alive);
+ }
+ if(e.kind==='rage'&&Number.isFinite(e.rage))target.rage=e.rage;
+ if(e.kind==='heal'||e.kind==='hpReturn'||e.kind==='revive')floatText(target,'+'+(e.amount||0)+' HP');
+ else if(e.kind==='hit'||(e.target&&Number.isFinite(e.amount))){if(Number.isFinite(e.amount)&&e.amount>0){dmgPop(target,e.amount,!!e.crit,0);target.el.animate?.([{opacity:.55},{opacity:1}],{duration:mhArenaFxTime(180)});}}
+ else if(!['ult','normal','bossCast'].includes(e.kind))floatText(target,mhManualEventLabel(e,teams));
+}
+async function mhArenaPlayGroup(s,g,teams){
+ const a=g.action,u=a&&mhArenaEventUnit(s,a.unit);if(!u){for(const e of g.events)mhArenaShowEvent(s,e,teams);return;}
+ const ult=a.kind!=='normal',id=a.hero??u.id,keys=(ult?MH_ARENA_FX:MH_ARENA_NORMAL)[id]||[],actor={...u,id};
+ const targets=[...new Set(g.events.filter(e=>e.target&&(e.unit===a.unit||(a.kind==='bossCast'&&e.unit==='1:cast'))).map(e=>mhArenaEventUnit(s,e.target)).filter(Boolean))];
+ const t=targets[0],box=document.getElementById('bf-units'),arena=document.getElementById('battle-arena'),base='translate(-50%,-50%)';
+ const made=[],animations=[],overlays=[],frames=[],oldZ=u.el.style.zIndex;const tok=battleToken;
+ const anim=(el,k,d,extra={})=>{if(el.animate)animations.push(el.animate(k,{duration:mhArenaFxTime(d),fill:'both',...extra}));};
+ const wrap=(x,y)=>{const n=document.createElement('div');n.className='bf-seq-fx';Object.assign(n.style,{left:x+'%',top:y+'%',zIndex:'105',pointerEvents:'none'});box.appendChild(n);made.push(n);return n;};
+ const seq=(key,x,y,w)=>{const sp=SEQ[key];if(!sp)return null;const n=wrap(x,y),f=seqEl(sp,w);n.appendChild(f);if(seqFlip(sp,u.side))f.style.transform='scaleX(-1)';frames.push({f,n:sp.n});return n;};
+ const image=(src,x,y,w)=>{const n=wrap(x,y),im=document.createElement('img');im.src=src;im.alt='';im.style.cssText='width:'+w+'px;height:auto;display:block;pointer-events:none';n.appendChild(im);return n;};
+ const dash=(el,from,to,d=300)=>{const dx=(to.x-from.x)*arena.clientWidth/100-Math.sign(to.x-from.x)*45,dy=(to.y-from.y)*arena.clientHeight/100;const go=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;anim(el,[{transform:base},{transform:go,offset:.4},{transform:go,offset:.75},{transform:base}],d,{easing:'ease-in-out'});};
+ const duration=ult?Math.min(2800,Math.max(1200,700+g.events.length*75)):650;
+ try{
+  u.el.style.zIndex='105';if(ult){playHeroSound(id);floatText(u,'TUYỆT KỸ');}else playNormalAtk(actor);
+  const sp=keys[0]&&SEQ[keys[0]];
+  if(sp){const h=SEQ_IDLE[id]?.h||120;const o=seqOverlay(u,sp,Math.round(Math.min(230,h*sp.cw/sp.ch)));overlays.push(o);frames.push({f:o,n:sp.n});}
+  if(!ult&&t){if(keys[1]){const node=seq(keys[1],u.x,u.y,110);if(node){const dx=(t.x-u.x)*arena.clientWidth/100,dy=(t.y-u.y)*arena.clientHeight/100;anim(node,[{transform:base},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`}],duration);}}else dash(u.el,u,t,duration);}
+  if(ult){
+   // Reuse the original sheets/props. All positions come from the server event targets.
+   const aim=targets.length?targets:[u];
+   for(const key of keys.slice(1)){if(!key)continue;const pts=['tdToad','maPortal','ttpBagua','qyPond','dtgForm'].includes(key)?[u]:aim;for(const p of pts){const n=seq(key,p.x,p.y,key==='tdToad'?250:key==='hmlFan'?190:150);if(key==='hmlFan'&&n)anim(n,[{transform:'translate(-50%,-180%) rotate(0deg)',opacity:0},{transform:base+' rotate(540deg)',opacity:1,offset:.7},{transform:base+' rotate(720deg)',opacity:0}],duration);}}
+   if([22,28].includes(id)&&sp&&targets.length){for(const p of targets){const n=seq(keys[0],u.x,u.y,Math.round(Math.min(180,(SEQ_IDLE[id]?.h||120)*sp.cw/sp.ch)));if(n)dash(n,u,p,duration);if(id===28){const staff=image(NK_STAFF_IMG,p.x,p.y,Math.min(250,arena.clientWidth*.65));anim(staff,[{transform:base+' rotate(-90deg)'},{transform:base+' rotate(0deg)',offset:.45},{transform:base+' rotate(0deg)',opacity:0}],duration);}}}
+   if(id===5){const lotus=acFrames('hoa-no','left:'+u.x+'%;top:'+Math.max(16,u.y-16)+'%;width:220px;height:190px;transform:'+base+';z-index:105');box.appendChild(lotus);made.push(lotus);frames.push({f:lotus,n:AC_N});const petals=acFrames('canh-hoa','left:50%;top:50%;width:100%;height:100%;transform:'+base+';z-index:106');box.appendChild(petals);made.push(petals);frames.push({f:petals,n:AC_N});}
+   const props={7:PD_BASE+'pham-dao-sword.webp',13:BC_IMG,19:TM_SWORD_IMG,21:HR_ARROW_IMG,28:null,33:LQ_DING_IMG,34:DL_TOKEN_IMG,58316:LD_BRICK_IMG,63917:LDT_BOMB_IMG};
+   if(props[id])for(const p of aim){const n=image(props[id],p.x,p.y,id===7?180:110);anim(n,[{transform:'translate(-50%,-160%) rotate(-25deg)',opacity:0},{transform:base,opacity:1,offset:.55},{transform:base+(id===7?' rotate(1800deg)':' scale(1.15)'),opacity:0}],duration);}
+   if([73649,91763,12,19,24,30,31,90770].includes(id)&&t)dash(u.el,u,t,duration);
+   if(!sp&&!keys.slice(1).some(k=>SEQ[k])&&!props[id]&&id!==5&&t)dash(u.el,u,t,duration);
+  }
+  // Play frames and actual events together; final snapshot corrects all rage/status/HP.
+  const steps=Math.min(60,Math.max(12,...frames.map(x=>x.n),g.events.length));let cursor=0;
+  for(let i=0;i<steps;i++){if(tok!==battleToken||mhArenaSession!==s)return;for(const f of frames)f.f.show(Math.floor(i*(f.n-1)/Math.max(1,steps-1)));const stop=Math.floor(Math.max(0,i-steps*.25)*g.events.length/Math.max(1,steps-1-steps*.25));while(cursor<stop)mhArenaShowEvent(s,g.events[cursor++],teams);await mhArenaFxWait(duration/steps);}
+  while(cursor<g.events.length)mhArenaShowEvent(s,g.events[cursor++],teams);
+ }finally{for(const o of overlays)o.end();for(const n of made)n.remove();for(const x of animations)x.cancel();u.el.style.zIndex=oldZ;}
+}
+async function mhArenaReplay(r,s){if(!Array.isArray(r.replay)||!r.replay.length)return;
+ for(const seg of r.replay){if(mhArenaSession!==s)return;mhArenaRender({...r,view:seg.start},s);mhArenaPanel(s);for(const g of mhArenaEventGroups(seg.events)){if(mhArenaSession!==s)return;try{await mhArenaPlayGroup(s,g,seg.start.teams);}catch(e){console.warn('Arena visual playback:',e);break;}}mhArenaRender({...r,view:seg.end},s);mhArenaPanel(s);}
+}
+
 function mhManualPick(r){return new Promise(resolve=>{
  const s=mhArenaSession;mhArenaRender(r,s);
  s.choose=value=>{if(!s.choose)return;s.choose=null;clearTimeout(s.autoTimer);s.autoTimer=null;resolve(value);mhArenaPanel(s);};
@@ -14398,12 +14446,12 @@ function mhManualPick(r){return new Promise(resolve=>{
 async function mhManualLoop(r,ctx){
  const arena=document.getElementById('battle-overlay');
  const s={units:new Map(),wave:null,events:[],choices:[],choose:null,autoTimer:null};
- mhArenaSession=s;battleToken++;clearTimeout(autoStepTimer);autoStepTimer=null;clearTimeout(_rpTm);_rpTm=0;
+ mhArenaSession=s;battleToken++;battleFast=false;ultTimeScale=1;clearTimeout(autoStepTimer);autoStepTimer=null;clearTimeout(_rpTm);_rpTm=0;
  isPlayerTurn=false;busy=true;pvp=null;ghB=null;bossB=null;
  arena.classList.remove('pvp-mode');document.getElementById('bf-cards').textContent='';
  const skip=document.getElementById('pv-skip'),oldSkip=skip.style.display;skip.style.display='none';
  arena.style.display='flex';clGate(false);
- try{while(!r.done){const start=Date.now();const choice=await mhManualPick(r);if(Date.now()-start<1100)await new Promise(resolve=>setTimeout(resolve,1100-(Date.now()-start)));if(clUser?.uid!==ctx.uid||clEp!==ctx.ep||clSidGet()!==ctx.sid)throw Error('Phiên đã thay đổi');const q=choice.cancel?{op:'manualCancel',session:r.session}:{op:'manualStep',session:r.session,...choice};const requestId=mh20NewId(),expectedT=r.t;_lsSet.call(localStorage,mhClaimKey(ctx.uid),'progress:'+requestId);const reply=await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyProgress',...q,expectedT,ep:ctx.ep,sid:ctx.sid,requestId});if(!Number.isSafeInteger(reply?.data?.t)||reply.data.t<=expectedT)throw Error('Chưa xác nhận lượt');r=reply.data;}return r;}finally{
+ try{while(!r.done){const start=Date.now();const choice=await mhManualPick(r);if(Date.now()-start<1100)await new Promise(resolve=>setTimeout(resolve,1100-(Date.now()-start)));if(clUser?.uid!==ctx.uid||clEp!==ctx.ep||clSidGet()!==ctx.sid)throw Error('Phiên đã thay đổi');const q=choice.cancel?{op:'manualCancel',session:r.session}:{op:'manualStep',session:r.session,...choice};const requestId=mh20NewId(),expectedT=r.t;_lsSet.call(localStorage,mhClaimKey(ctx.uid),'progress:'+requestId);const reply=await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyProgress',...q,expectedT,ep:ctx.ep,sid:ctx.sid,requestId});if(!Number.isSafeInteger(reply?.data?.t)||reply.data.t<=expectedT)throw Error('Chưa xác nhận lượt');r=reply.data;if(!choice.cancel)await mhArenaReplay(r,s);}return r;}finally{
   clearTimeout(s.autoTimer);s.choose=null;mhArenaSession=null;
   clGate(true,'Đang đồng bộ dữ liệu trận đấu...');arena.style.display='none';skip.style.display=oldSkip;
   battleToken++;cancelEnemyBars();stopHeroSounds();window.HBNPerf?.release();
