@@ -1389,6 +1389,7 @@ async function towerGo(f) {
   if (!towerOpenF(f)) return scToast(towerWhy(f));
   if (!team.length) { alert('Hãy chọn Đội ngũ ra trận trước!'); return; }
   const [sa, sb] = towerSkillRange();
+  if (BLANK_START && confirm(`Tầng ${f}: đánh nhanh server (đối thủ ảo), tính nhiệm vụ nếu thắng?`)) return mhLegacyProgress8({op:'towerQuick',floor:f});
   if (!confirm(`Tầng ${f}: khiêu chiến 1 người chơi ngẫu nhiên (chỉ 1 trận).\nThưởng: ${sa === sb ? sa : sa + '–' + sb} vật phẩm kỹ năng ngẫu nhiên (Bí Kíp / Yếu Quyết / Vô Tự Thiên Thư)\nBắt đầu?`)) return;
   if (!pvpOpps.length) {
     try { await Promise.resolve(pvpGenOpps()); } catch (e) {}
@@ -1528,7 +1529,7 @@ function ghTowerFinish(m, win, timeout) {   // pvp-battle.js gọi khi trận T�
               <div class="battle-item-title">Bàn ${i} ${isLocked ? '🔒' : ''}</div>
               <div class="battle-item-desc">${IC_SILVER} ${fmtN(banReward(stageNum, i).silver)} bạc • ${IC_RICE} ${fmtN(banReward(stageNum, i).rice)} gạo<br>${danIcoHTML('Thần Đan', '1.1em')} ${fmtN(banReward(stageNum, i).than)} Thần Đan • ${danIcoHTML('Tiên Đan', '1.1em')} ${fmtN(banReward(stageNum, i).tien)} Tiên Đan${banReward(stageNum, i).exp > 0 ? ' • ✨ ' + fmtN(banReward(stageNum, i).exp) + ' EXP' : ''}<br>⚡ Tốn ${STA_WAVES * STA_PER_WAVE} thể lực • ${pillPerClear() > 0 ? IC_PILL + ' Thưởng ' + pillPerClear() + ' viên thể lực' : ''}${extraList().length ? '<br>🎁 Thêm: ' + extraRewardText() : ''}${stageNum === EQ_REWARD.stage && i === EQ_REWARD.battle ? '<br>🎁 Thưởng: ' + EQ_REWARD.each + ' Mũ, ' + EQ_REWARD.each + ' Áo, ' + EQ_REWARD.each + ' Kiếm, ' + EQ_REWARD.each + ' Giày' : ''}</div>
             </div>
-            ${isLocked ? '<div class="battle-item-btn disabled">Chưa mở</div>' : `<div class="battle-btns">${isCleared(stageNum, i) ? `<div class="battle-item-btn sweep" onclick="event.stopPropagation();sweepBattle(${stageNum}, ${i})">Quét ×${SWEEP_N}<small>⚡${SWEEP_N * STA_WAVES * STA_PER_WAVE}</small></div>` : ''}<div class="battle-item-btn">Đánh ▶</div>${BLANK_START ? `<button class="battle-item-btn" onclick="event.stopPropagation();mhMainQuickPve(${stageNum},${i})">Đánh nhanh server</button>` : ''}</div>`}
+            ${isLocked ? '<div class="battle-item-btn disabled">Chưa mở</div>' : `<div class="battle-btns">${isCleared(stageNum, i) ? `<div class="battle-item-btn sweep" onclick="event.stopPropagation();sweepBattle(${stageNum}, ${i})">Quét ×${SWEEP_N}<small>⚡${SWEEP_N * STA_WAVES * STA_PER_WAVE}</small></div>` : ''}<div class="battle-item-btn">Đánh ▶</div>${BLANK_START ? `<button class="battle-item-btn" onclick="event.stopPropagation();mhMainQuickPve(${stageNum},${i})">Đánh nhanh server</button><button class="battle-item-btn" onclick="event.stopPropagation();mhMainManualPve(${stageNum},${i})">Đánh tay server</button>` : ''}</div>`}
           </div>
         `;
       }
@@ -8406,7 +8407,7 @@ cfgOnApply(() => {
         piSlots(oc, piBeast(o.beast)) +
         `<div class="pi-rib blue"><span>ĐỘI HÌNH BẢN THÂN</span></div>` + piMine() +
         `<div class="pi-note">Hạng hiện tại: <b>${fmtN(st.rank)}</b>. ${up ? `Chiến thắng sẽ tăng lên hạng <b>${fmtN(o.rank)}</b> - ${ot.icon} ${ot.name}` : 'Đối thủ có hạng thấp hơn hoặc bằng bạn nên chiến thắng không đổi hạng'} • Độ khó: <b style="color:${d[1]}">${d[0]}</b>${o.real ? ' • 👤 Người chơi thật' : ''}</div>` +
-        `<button class="pi-go" ${!team.length ? 'disabled' : ''} onclick="pvpGo(${i})">Bắt Đầu</button>` + (BLANK_START&&o.real&&!o.bot?`<button class="pi-go" ${!team.length ? 'disabled' : ''} onclick="mhMainQuickPvp(${i})">Đánh nhanh server (không đổi hạng)</button>`:'')), true);
+        `<button class="pi-go" ${!team.length ? 'disabled' : ''} onclick="pvpGo(${i})">Bắt Đầu</button>` + (BLANK_START&&(o.real||o.bot)?`<button class="pi-go" ${!team.length ? 'disabled' : ''} onclick="mhMainQuickPvp(${i})">Đánh nhanh server (tính hạng)</button>`:'')), true);
     }
     function pvpGo(i) {   // danh sách có thể vừa tự làm mới: tìm lại đúng đối thủ theo uid
       if (pvpSelUid) { const j = pvpOpps.findIndex(x => x.uid === pvpSelUid); if (j < 0) { pvClose(); return scToast('Đối thủ này không còn trong danh sách'); } i = j; }
@@ -8756,7 +8757,7 @@ cfgOnApply(() => {
         `<div class="luan-top"><div class="luan-lv">Trận <b>${lv}</b></div><div class="luan-sub">${stats.length} Boss • Chỉ số Boss <b>+${pct}%</b>${lv > 1 ? ' (đã thắng ' + (lv - 1) + ' trận)' : ''}</div><div class="luan-sub">Công Pháp Boss: <b>${luanCpName(lv)}</b> • Phe ta đánh trước</div></div>` +
         `<div class="luan-bosses">${cards}</div>` +
         `<div class="luan-bot">${last}<div class="luan-rwt">🧩 Thắng mỗi trận nhận ${luanShardCount()} Mảnh Bảo Vật ngẫu nhiên</div><div class="luan-pool">${pool}</div>` +
-        `<button class="luan-go" onclick="luanStart()">⚔️ Khiêu Chiến</button>` +
+        `<button class="luan-go" onclick="luanStart()">⚔️ Khiêu Chiến</button>` + (BLANK_START?'<button class="luan-go" onclick="mhMainQuickLuan()">⚔️ Đánh nhanh server</button>':'') +
         `<div class="luan-reset" id="luan-reset"></div><div class="luan-hint">Thắng → Boss mạnh thêm ${Math.round(luanGrowth() * 1000) / 10}% (số Boss ${b1 === b2 ? b1 : b1 + '–' + b2}). Độ khó làm mới lúc ${luanResetHour()}:00 hằng ngày.</div></div>`;
       luanTick();
     }
@@ -11654,7 +11655,7 @@ function mhQuestView(){
   if(!v||v.key!==mhVerifiedRewardKey()||v.day!==mhVerifiedDay()||!v.quest)return null;
   return v.quest;
 }
-function mhQuestTaskSupported(t){return t[5]?['pve','pvp','boss','rec','eq','bd','skill','login'].includes(t[5]):['gh','pvp','rec','rec2','eq','bd','bd2'].includes(t[0]);}
+function mhQuestTaskSupported(t){return t[5]?['pve','pvp','boss','rec','eq','bd','skill','login'].includes(t[5]):['gh','pvp','rec','rec2','eq','bd','bd2','dtl','lk'].includes(t[0]);}
 function mhQuestTaskCount(t,q){return Number((t[5]?q.tr?.[t[5]]:q.p?.[t[0]])||0);}
 async function mhQuestRefresh(){try{await mhVerifiedRewardRefresh();if(document.getElementById('screen-quest')?.classList.contains('active'))renderQuest();}catch(e){scToast(e.message||'Không tải được điểm máy chủ');}}
 function openQuest() { renderQuest(); switchScreen('quest'); if(BLANK_START)mhQuestRefresh(); }
@@ -11663,7 +11664,7 @@ function renderQuest() {
   const s=BLANK_START?(q||{p:{},claimed:{}}):qsSt(), pts=BLANK_START?(q?.points||0):qsPts(s);
   document.getElementById('qs-chests').innerHTML = `<div class="qs-bar"><i style="width:${Math.min(100, pts / QS_MAX * 100)}%"></i></div>` + QS_CHESTS.map(([th]) => { const st = s.claimed[th] ? 'done' : pts >= th ? 'ready' : '';
     return `<div class="qs-ch ${st}" style="left:${th / QS_MAX * 100 * .86 + 3}%" onclick="qsChest(${th})"><span>🎁</span><small>${th}Điểm</small></div>`; }).join('');
-  document.getElementById('qs-list').innerHTML = `<div class="dv-uy">Điểm Tích Cực: ${pts}/${QS_MAX}${BLANK_START?(q?' (máy chủ)':' (đang tải)'):''}</div>${BLANK_START?'<div style="padding:8px">Chỉ tính giao dịch đã xác minh. Quét ải và Đánh nhanh server được tính; trận đánh thường, Danh Tướng Lầu và Luận Kiếm chưa xác minh.</div>':''}` + QS_TASKS.map(t => { const supported=!BLANK_START||mhQuestTaskSupported(t),v=BLANK_START?(q&&supported?mhQuestTaskCount(t,q):0):(s.p[t[0]]||0),ok=supported&&v>=t[2];
+  document.getElementById('qs-list').innerHTML = `<div class="dv-uy">Điểm Tích Cực: ${pts}/${QS_MAX}${BLANK_START?(q?' (máy chủ)':' (đang tải)'):''}</div>${BLANK_START?'<div style="padding:8px">Chỉ tính giao dịch đã xác minh. Quét ải, đánh server, Danh Tướng Lầu và Luận Kiếm server được tính; đánh kiểu cũ không tính.</div>':''}` + QS_TASKS.map(t => { const supported=!BLANK_START||mhQuestTaskSupported(t),v=BLANK_START?(q&&supported?mhQuestTaskCount(t,q):0):(s.p[t[0]]||0),ok=supported&&v>=t[2];
     return `<div class="qs-row ${ok ? 'ok' : ''}" onclick="qsGo('${t[0]}')"><div><b>${t[1]}</b><div>${v}/${t[2]}lần</div></div><div class="qs-pt">🎯 +${t[3]}<small>${!supported?'Chưa xác minh':ok?'Đã xong':'Tích Cực'}</small></div></div>`; }).join('');
 }
 /* Bấm vào thanh nhiệm vụ -> chuyển tới đúng màn để làm */
@@ -14312,8 +14313,9 @@ async function mhLegacyProgress8(input){
     const expectedT=mh12Base(uid)?.t,ep=clEp,sid=clSidGet();if(!Number.isSafeInteger(expectedT)||!sid)throw Error('Chưa đồng bộ phiên lưu');
     mhClaimFlight=true;clearTimeout(clTimer);clTimer=null;
     const requestId=mh20NewId();_lsSet.call(localStorage,mhClaimKey(uid),'progress:'+requestId);marked=true;
-    const r=await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyProgress',...input,expectedT,ep,sid,requestId});
+    let r=await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyProgress',...input,expectedT,ep,sid,requestId});
     if(!Number.isSafeInteger(r?.data?.t)||r.data.t<=expectedT)throw Error('Chưa xác nhận phiên giao dịch');
+    if(input.op==='manualStart'&&!r.data.done)r={data:await mhManualLoop(r.data,{uid,ep,sid})};
     const rows=r.data.draws;const detail=Array.isArray(rows)?'\n'+rows.map(x=>(heroById(x.id)?.name||x.id)+(x.isNew?' — Tướng mới':' — +'+x.sh+' mảnh')).join('\n'):'';
     const quick=mhMainQuickResult(r.data);alert((quick||'Giao dịch thành công.')+' Game sẽ đồng bộ lại.'+detail);
   }catch(e){
@@ -14334,6 +14336,12 @@ setInterval(()=>{if(document.visibilityState==='visible'&&BLANK_START&&(!mhVerif
 
 // Main-save quick battles: separate, explicit server V2 mode. Manual battles remain unchanged.
 function mhMainQuickPve(stage,battle){if(!BLANK_START||!team.length)return scToast('Hãy xếp đội hình');return mhLegacyProgress8({op:'pveQuick',stage,battle});}
-function mhMainQuickPvp(i){if(!BLANK_START||!team.length)return scToast('Hãy xếp đội hình');const o=pvpSelUid?pvpOpps.find(x=>x.uid===pvpSelUid):pvpOpps[i];if(!o?.real||o.bot||!o.uid)return scToast('Chỉ hỗ trợ đối thủ thật');pvClose();return mhLegacyProgress8({op:'pvpQuick',opponent:o.uid});}
+function mhMainQuickPvp(i){if(!BLANK_START||!team.length)return scToast('Hãy xếp đội hình');const o=pvpSelUid?pvpOpps.find(x=>x.uid===pvpSelUid):pvpOpps[i];if(!(o?.real||o?.bot)||!o.uid)return scToast('Đối thủ không khả dụng');pvClose();return mhLegacyProgress8({op:'pvpQuick',opponent:o.uid});}
 function mhMainQuickBoss(){if(!BLANK_START||!team.length||!bbCur)return scToast('Hãy chọn Boss và đội hình');const [index,ct]=bbCur;document.getElementById('boss-modal').style.display='none';return mhLegacyProgress8({op:'bossQuick',index,ct:!!ct});}
-function mhMainQuickResult(r){if(r.op==='pveQuick')return (r.win?'THẮNG':'THUA')+' • Ải '+r.stage+' Bàn '+r.battle+' • Tốn '+r.cost+' thể lực.'+(r.win?' Bạc +'+(r.rewards?.silver||0)+' • Gạo +'+(r.rewards?.rice||0):' Không nhận thưởng.');if(r.op==='pvpQuick')return (r.win?'THẮNG':'THUA')+' • Đốm lửa '+(r.delta>=0?'+':'')+r.delta+' • Không đổi hạng.';if(r.op==='bossQuick')return (r.win?'ĐÃ HẠ BOSS':'KẾT THÚC')+' • Sát thương '+r.damage+' • Điểm BOSS +'+r.points+' • Còn '+r.left+' lượt.';return '';}
+function mhMainQuickResult(r){if(r.op==='manualCancel')return 'Đã hủy trận. Thể lực đã sử dụng không hoàn lại.';if(r.op==='towerQuick')return (r.win?'THẮNG':'THUA')+' • Danh Tướng Lầu tầng '+r.floor+(r.win?' • Đã tính nhiệm vụ.':'');if(r.op==='luanQuick')return (r.win?'THẮNG':'THUA')+' • Luận Kiếm trận '+r.ai+' • Đã tính lượt tham gia.';if(r.op==='pveQuick'||r.verifiedBattle==='pveQuick')return (r.win?'THẮNG':'THUA')+' • Ải '+r.stage+' Bàn '+r.battle+' • Tốn '+r.cost+' thể lực.'+(r.win?' Bạc +'+(r.rewards?.silver||0)+' • Gạo +'+(r.rewards?.rice||0):' Không nhận thưởng.');if(r.op==='pvpQuick')return (r.win?'THẮNG':'THUA')+' • Đốm lửa '+(r.delta>=0?'+':'')+r.delta+' • Hạng '+r.rankBefore+' → '+r.rankAfter+'.';if(r.op==='bossQuick')return (r.win?'ĐÃ HẠ BOSS':'KẾT THÚC')+' • Sát thương '+r.damage+' • Điểm BOSS +'+r.points+' • Còn '+r.left+' lượt.';return '';}
+
+// Server V2 interactive PvE: choose each actor and normal/ultimate. Server never accepts damage or result.
+function mhMainQuickLuan(){if(!BLANK_START||!team.length)return scToast('Hãy xếp đội hình');return mhLegacyProgress8({op:'luanQuick'});}
+function mhMainManualPve(stage,battle){if(!BLANK_START||!team.length)return scToast('Hãy xếp đội hình');if(confirm('Đánh tay server V2: chọn tướng và chiêu từng lượt, dùng thể lực ngay khi bắt đầu. Tiếp tục?'))return mhLegacyProgress8({op:'manualStart',stage,battle});if(confirm('Hủy trận đánh tay server đang lưu?'))return mhLegacyProgress8({op:'manualCancel'});}
+function mhManualPick(r){return new Promise(resolve=>{const el=document.createElement('div');el.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#101c29;color:#fff;overflow:auto;padding:16px;font:16px sans-serif';const text=(v,tag='div')=>{const x=document.createElement(tag);x.textContent=v;el.appendChild(x);return x;};const btn=(label,value)=>{const x=document.createElement('button');x.className='btn-attack';x.style.cssText='margin:5px;padding:10px';x.textContent=label;x.onclick=()=>{el.remove();resolve(value);};el.appendChild(x);};text('Đánh tay server V2 • Ải '+r.stage+' Bàn '+r.battle,'h2');text('Trận '+r.view.wave+'/4 • Hiệp '+r.view.round);for(let i=0;i<2;i++){text(i===0?'Phe ta':'Phe địch','h3');for(const u of r.view.teams[i===0?'ally':'enemy'])text(u.name+' • HP '+u.hp+'/'+u.max+' • Nộ '+u.rage);}text('Chọn tướng và hành động:','h3');for(const c of r.view.choices){btn(c.name+' — Đánh thường',{slot:c.slot,kind:'normal'});if(c.ult)btn(c.name+' — Tuyệt kỹ',{slot:c.slot,kind:'ult'});}btn('Hủy trận',{cancel:true});document.body.appendChild(el);});}
+async function mhManualLoop(r,ctx){while(!r.done){const start=Date.now();const choice=await mhManualPick(r);if(Date.now()-start<1100)await new Promise(resolve=>setTimeout(resolve,1100-(Date.now()-start)));if(clUser?.uid!==ctx.uid||clEp!==ctx.ep||clSidGet()!==ctx.sid)throw Error('Phiên đã thay đổi');const q=choice.cancel?{op:'manualCancel',session:r.session}:{op:'manualStep',session:r.session,...choice};const requestId=mh20NewId(),expectedT=r.t;_lsSet.call(localStorage,mhClaimKey(ctx.uid),'progress:'+requestId);const reply=await mhPhoneCallable(firebase.app(),'serverEconomy')({action:'legacyProgress',...q,expectedT,ep:ctx.ep,sid:ctx.sid,requestId});if(!Number.isSafeInteger(reply?.data?.t)||reply.data.t<=expectedT)throw Error('Chưa xác nhận lượt');r=reply.data;}return r;}
