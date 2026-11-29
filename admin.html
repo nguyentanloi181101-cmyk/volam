@@ -130,7 +130,7 @@ button{background:#26364a;border-color:#40516a;border-radius:7px;padding:9px 13p
     <div id="s-gift" class="hide">
       <div class="card">
         <h2>Tạo mã mới</h2>
-        <div class="note">Muốn tặng riêng 1 người: đặt "Số lượt tối đa" = 1 rồi gửi mã cho họ. Mã lưu trên Firestore, người chơi nhập trong Túi Đồ → Gift Code.</div>
+        <div class="note">Tạo mã, bấm Sao chép rồi gửi cho người chơi. Nhập mã trong mục Gift Code để nhận quà trực tiếp vào tài khoản. Chọn mã chỉ định UID để tặng riêng một người.</div>
         <div class="row">
           <div><label>Mã (A-Z, 0-9, _ -, 4–32 ký tự)</label>
             <div style="display:flex;gap:6px"><input id="gc-code" maxlength="32" placeholder="vd: TETMOI2026" style="text-transform:uppercase"><button onclick="gcGen()" style="flex:0 0 auto">🎲 Ngẫu nhiên</button></div></div>
@@ -168,7 +168,7 @@ button{background:#26364a;border-color:#40516a;border-radius:7px;padding:9px 13p
           <label style="margin-top:14px">Phần thưởng</label>
           <div id="gc-rw"></div>
         </div>
-        <div style="margin-top:14px"><button class="pri" id="gc-create" onclick="gcCreate()">Tạo Gift Code</button></div>
+        <div style="margin-top:14px"><button class="pri" id="gc-create" onclick="gcCreate()">Tạo Gift Code</button> <button id="gc-copy-created" type="button" hidden>Sao chép mã vừa tạo</button></div>
         <div id="gc-msg" class="msg"></div>
       </div>
       <div class="card">
@@ -244,6 +244,7 @@ button{background:#26364a;border-color:#40516a;border-radius:7px;padding:9px 13p
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+<script src="functions/rewards.js?v=20261129gift2"></script>
 <style>
 .gi{height:1.3em;width:auto;vertical-align:-.3em;margin-right:.2em;object-fit:contain}
 .gi-pv{height:30px;width:30px;flex:0 0 30px;object-fit:contain;align-self:center}
@@ -1090,7 +1091,7 @@ const SKILL_GROUPS = [
   ['⚔️ Chung cho mọi trận', [['HIT_GAP', 'Trúng khi Chuẩn − Né ≥ số này (mặc định 200)'], ['MIN_DMG_PCT', 'Sát thương Công tối thiểu (0.1 = 10% Công)'], ['RAGE_ATK', 'Nộ nhận mỗi lần đánh thường'], ['ULT_HITS', 'Tuyệt kỹ thường: số đòn'], ['ULT_MULT', 'Tuyệt kỹ thường: hệ số mỗi đòn (× Công)']]],
   ['Tà Đế', [['TADE_HITS', 'Số nhát chém (số lần sát thương)'], ['TADE_MULT', 'Tổng hệ số Công lên toàn địch'], ['TADE_SLOW', 'Giảm Tốc địch mỗi nhát (0.3 = 30%)'], ['TADE_SLOW_TURNS', 'Số hiệp giảm Tốc'], ['TADE_PIERCE', 'Phá giáp cộng cho toàn đội ta'], ['TADE_PIERCE_TURNS', 'Số hiệp tăng Phá giáp']]],
   ['Hằng Nga', [['MOON_TURNS', 'Khiên kéo dài (hiệp)'], ['MOON_REFLECT', 'Phản sát thương (0.5 = 50%)'], ['MOON_TAKE', 'Đồng đội chỉ nhận (0.3 = 30%)']]],
-  ['Độc Cô Cầu Bại', [['DUCO_SWORDS', 'Số kiếm trong mưa kiếm (hiệu ứng)'], ['DUCO_HIT_COUNT', 'Số lần sát thương lên mỗi địch'], ['DUCO_MULT', 'Tổng hệ số Công lên mỗi địch'], ['DUCO_SLOW', 'Địch giảm Tốc (0.2 = 20%)'], ['DUCO_HASTE', 'Đội ta tăng Tốc (0.2 = 20%)'], ['DUCO_BUFF_TURNS', 'Số hiệp giảm/tăng Tốc']]],
+  ['Độc Cô Cầu Bại', [['DUCO_SWORDS', 'Cấu hình kiếm cũ (không còn tác dụng; một kiếm mỗi địch)'], ['DUCO_HIT_COUNT', 'Số lần sát thương lên mỗi địch'], ['DUCO_MULT', 'Tổng hệ số Công lên mỗi địch'], ['DUCO_SLOW', 'Địch giảm Tốc (0.2 = 20%)'], ['DUCO_HASTE', 'Đội ta tăng Tốc (0.2 = 20%)'], ['DUCO_BUFF_TURNS', 'Số hiệp giảm/tăng Tốc']]],
   ['Trương Tam Phong & Phạm Dao', [['TAICHI_MULT', 'Trương Tam Phong: hệ số Công'], ['TAICHI_BLEED_TURNS', 'Trương Tam Phong: chảy máu (hiệp)'], ['TAICHI_BLEED_PCT', 'Trương Tam Phong: chảy máu (% HP)'], ['DRAGON_MULT', 'Phạm Dao: hệ số Công'], ['DRAGON_TIERS', 'Phạm Dao: số lần sát thương'], ['BLEED_TURNS', 'Phạm Dao: chảy máu (hiệp)'], ['BLEED_PCT', 'Phạm Dao: chảy máu (% HP)']]],
   ['Âu Cơ', [['HEAL_MULT', 'Hệ số hồi máu (× (Công + Thủ))']]],
   ['Hoa Mãn Lâu', [['BFLY_HITS', 'Số bướm'], ['BFLY_MULT', 'Hệ số Công mỗi bướm'], ['BFLY_ATK_BUFF', 'Tăng Công toàn đội (0.5 = +50%)'], ['BF_PCT', 'Hiệu ứng bướm (0.25 = 25%)'], ['BF_TURNS', 'Hiệu ứng kéo dài (hiệp)'], ['BF_STUN_TURNS', 'Choáng (hiệp)'], ['BF_STUN_TARGETS', 'Choáng bao nhiêu địch'], ['BF_SILENCE_TARGETS', 'Câm lặng bao nhiêu địch'], ['BF_POISON_PCT', 'Độc (% HP)']]],
@@ -1350,6 +1351,11 @@ function gcMode() {
 }
 function gcRandom() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint32Array(24); crypto.getRandomValues(b); return Array.from(b, x => A[x % A.length]).join(''); }
 function gcGen(){ $('gc-code').value=gcRandom(); }
+let gcCreated=[];
+$('gc-copy-created').onclick=async()=>{
+  try { await navigator.clipboard.writeText(gcCreated.join('\n')); say('gc-msg','Đã sao chép '+gcCreated.length+' mã.'); }
+  catch(e) { say('gc-msg','Không sao chép được. Bạn có thể sao chép từ danh sách mã.',false); }
+};
 async function gcCreate() {
   const count=Number($('gc-count').value); if(!Number.isInteger(count)||count<1||count>1000) return say('gc-msg','Số mã phải từ 1–1000',false);
   const kind=$('gc-kind').value, targetUid=$('gc-uid').value.trim(), price=Number($('gc-price').value);
@@ -1361,17 +1367,19 @@ async function gcCreate() {
   const rewards = rwClean(full ? gcBuildFull() : gcRw);
   if (rewards.some(r => r.t === 'item' && !r.name)) return say('gc-msg', 'Vật phẩm "Tên khác" chưa có tên.', false);
   if (!rewards.length) return say('gc-msg', 'Hãy thêm ít nhất 1 phần thưởng (số lượng ≥ 1).', false);
+  try { window.GiftRewards.validateRewards(rewards); }
+  catch(e) { return say('gc-msg','Phần thưởng không hợp lệ: '+e.message,false); }
   const max = ['sale','bound'].includes(kind)?1:Math.max(0,Math.floor(Number($('gc-max').value)||0));
   const expV = $('gc-exp').value, exp = expV ? new Date(expV).getTime() : 0;
   if (expV && !(exp > Date.now())) return say('gc-msg', 'Ngày hết hạn phải ở tương lai.', false);
-  const ref = db.collection('gift_codes').doc(code);
   $('gc-create').disabled = true;
+  gcCreated=[];$('gc-copy-created').hidden=true;
   try {
-    let made=[];
     for(let i=0;i<count;i++){
       const id=count===1?code:gcRandom(), r=db.collection('gift_codes').doc(id);
       await db.runTransaction(async tx=>{if((await tx.get(r)).exists) throw Error('Mã đã tồn tại: '+id); tx.set(r,{rewards,mode:full?'full':'custom',kind,targetUid:kind==='bound'?targetUid:'',price,sold:false,max,used:0,exp,enabled:true,note:$('gc-note').value.trim(),created:Date.now(),by:auth.currentUser.uid});mh9Audit(tx,'gift.create',id);});
-      made.push(id); say('gc-msg','Đã tạo '+made.length+'/'+count+' mã. Mã cuối: '+id);
+      gcCreated.push(id); $('gc-copy-created').hidden=false;
+      say('gc-msg','Đã tạo '+gcCreated.length+'/'+count+' mã. Mã cuối: '+id);
     }
     $('gc-code').value=''; gcLoad();
   } catch (e) { say('gc-msg', 'Lỗi: ' + (e.code || e.message) + (e.code === 'permission-denied' ? ' (kiểm tra quy tắc Firestore + document admins/UID)' : ''), false); }

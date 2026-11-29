@@ -2,7 +2,8 @@
 .bq-select{max-width:115px;padding:7px 5px;color:#fff;background:#1f2937;border:1px solid #8b7953;border-radius:6px;font-size:13px}
 #bq-fps{width:20px;height:20px;accent-color:#eab308;flex:none}
 .bq-fps-hud{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:130;pointer-events:none;white-space:nowrap;color:#d1fae5;background:#08111cdd;font:11px/1.5 monospace;padding:3px 6px;border-radius:4px;font-variant-numeric:tabular-nums}
-:root[data-battle-quality="medium"] #battle-overlay :is(.bf-sprite .hero-body,.bf-st-i img,.bf-bst-sp){filter:none!important}
-:root[data-battle-quality="low"] #battle-overlay :is(.bf-sprite,.bf-sprite .hero-body,.bf-st-i img,.bf-bst-sp){filter:none!important}
+:root[data-battle-quality="medium"] #battle-overlay :is(.bf-st-i img,.bf-bst-sp){filter:none!important}
+:root[data-battle-quality="low"] #battle-overlay :is(.bf-sprite,.bf-st-i img,.bf-bst-sp){filter:none!important}
+:root:is([data-battle-quality="medium"],[data-battle-quality="low"]) #battle-overlay .bf-sprite .hero-body{filter:url("#sprite-sharpen")!important}
 :root[data-battle-quality="low"] #battle-overlay :is(.bf-wave,.bf-fireline,.bf-venom,.bf-vtd-orb,.bf-lotus3d .l3-water i,.bf-vtd3d .vt-ground i,.bf-toad3d .td-ground i){box-shadow:none!important}
 :root[data-battle-quality="low"] #battle-overlay :is(.bf-spark,.bf-nparticle,.bf-taichi,.bf-water,.bf-leaf){text-shadow:none!important;filter:none!important}

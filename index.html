@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Mộng Huyễn Giang Hồ - Full Game</title>
-  <link rel="stylesheet" href="game.css?v=20261128bg2">   <!-- TOÀN BỘ CSS game gộp 1 file (xem banner === trong file) -->
+  <link rel="stylesheet" href="game.css?v=20261129body2">   <!-- TOÀN BỘ CSS game gộp 1 file (xem banner === trong file) -->
   <style id="bf-icon-size">
     /* Icon trạng thái trên đầu tướng trong trận (choáng, độc, chảy máu, buff/debuff...). Muốn to/nhỏ hơn: đổi 2 số --bf-ic và --bf-ic-n */
     :root { --bf-ic: 26px; --bf-ic-n: 15px; --bf-lift: -22px; }  /* --bf-lift: số âm càng lớn thì icon càng cao hơn đầu tướng */
@@ -27,11 +27,18 @@
 (function(){if(location.hostname==='appassets.androidplatform.net'||!('serviceWorker' in navigator)||!window.isSecureContext)return;
  const sw=navigator.serviceWorker;let reloaded=false;
  sw.addEventListener('controllerchange',function(){if(!reloaded){reloaded=true;location.reload();}});
- sw.register('./hero-binary-sw.js?v=20261128d33',{scope:'./',updateViaCache:'none'}).catch(function(e){console.warn('HBN1 fallback:',e);});
+ sw.register('./hero-binary-sw.js?v=20261129body3',{scope:'./',updateViaCache:'none'}).catch(function(e){console.warn('HBN1 fallback:',e);});
 })();</script>
-  <link rel="stylesheet" href="battle-quality.css?v=20261128d30">
+  <link rel="stylesheet" href="battle-quality.css?v=20261129ltp3">
 </head>
 <body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <filter id="sprite-sharpen" color-interpolation-filters="sRGB">
+        <feConvolveMatrix order="3" kernelMatrix="0 -.09 0 -.09 1.36 -.09 0 -.09 0" edgeMode="duplicate" preserveAlpha="true"/>
+      </filter>
+    </defs>
+  </svg>
 
   <!-- ===== MÀN HÌNH ĐĂNG NHẬP ===== -->
   <div id="login-screen">
@@ -60,7 +67,7 @@
       <input class="cl-in" id="rg-pass2" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" onkeydown="if(event.key==='Enter'){lgRegister()}">
       <div class="set-note"><b>Tài khoản mới sẽ chơi lại từ đầu.</b> Tên tài khoản 3-20 ký tự, chữ thường không dấu, số hoặc dấu _.</div>
       <div class="set-saved" id="rg-msg" style="height:auto;min-height:16px;text-align:center"></div>
-      <div class="md-acts"><button class="btn-attack" onclick="lgRegister()">Đăng ký</button><button class="btn-close-battle" onclick="lgReg(false)">Quay lại</button></div>
+      <div class="md-acts"><button class="btn-attack" onclick="lgRegister()">Đăng ký</button><button class="btn-back" onclick="lgReg(false)">Trở về</button></div>
     </div></div>
   </div>
   <script>try{if(localStorage.getItem('cl_was_in')==='1')document.getElementById('login-screen').style.display='none';}catch(e){}</script>
@@ -401,10 +408,9 @@
   </div></div>
 
   <!-- KHO TRANG BỊ -->
-  <div id="ts-modal" class="md-wrap" onclick="if(event.target===this)tsClose()"><div class="md-box">
-    <div class="hd-head"><div class="hd-info"><div class="hd-name" id="ts-title">🔮 Bảo Vật</div></div><button class="md-x" onclick="tsClose()">✕</button></div>
-    <div class="set-note" id="ts-note"></div>
-    <div id="ts-list"></div>
+  <div id="ts-modal" class="md-wrap management-modal" onclick="if(event.target===this)tsClose()"><div class="md-box management-box" role="dialog" aria-modal="true" aria-labelledby="ts-title">
+    <div class="hd-head"><div class="hd-info"><div class="hd-name" id="ts-title">🔮 Bảo Vật</div></div><button class="md-x" onclick="tsClose()" aria-label="Đóng">✕</button></div>
+    <div class="management-body"><div class="set-note" id="ts-note"></div><div id="ts-list"></div></div>
   </div></div>
   <div id="lt-modal" class="md-wrap" onclick="if(event.target===this)ltClose()"><div class="md-box">
     <div class="hd-head"><div class="hd-info"><div class="hd-name" id="lt-title">🐾 Linh Thú</div></div><button class="md-x" onclick="ltClose()">✕</button></div>
@@ -416,12 +422,15 @@
     <div class="hero-chips" id="ts-pick-list" style="flex-wrap:wrap;overflow:visible"></div>
   </div></div>
   <div id="pv-modal" class="md-wrap" onclick="if(event.target===this)pvClose()"><div class="md-box" id="pv-box"></div></div>
-  <div id="equip-modal" class="md-wrap" onclick="if(event.target===this)closeEquip()"><div class="md-box">
-    <div class="hd-head"><div class="hd-info"><div class="hd-name" id="eq-title">🎒 Trang Bị</div><div class="hd-sub" id="eq-sub"></div></div><button class="md-x" onclick="closeEquip()">✕</button></div>
-    <div class="eq-tabs" id="eq-tabs"></div>
-    <div id="eq-pills"></div>
-    <div id="eq-body"></div>
-    <div class="md-acts"><button class="btn-attack" onclick="closeEquip()">Xong</button></div>
+  <div id="equip-modal" class="md-wrap management-modal" onclick="if(event.target===this)closeEquip()"><div class="md-box management-box" role="dialog" aria-modal="true" aria-labelledby="eq-title">
+    <div class="hd-head"><div class="hd-info"><div class="hd-name" id="eq-title">🎒 Trang Bị</div></div><button class="md-x" onclick="closeEquip()" aria-label="Đóng">✕</button></div>
+    <div class="management-body">
+      <div class="hd-sub" id="eq-sub"></div>
+      <div class="eq-tabs" id="eq-tabs"></div>
+      <div id="eq-pills"></div>
+      <div id="eq-body"></div>
+    </div>
+    <div class="md-acts"><button class="btn-back" onclick="closeEquip()">Xong</button></div>
   </div></div>
 
   <!-- CÀI ĐẶT -->
@@ -440,11 +449,12 @@
   </div></div>
 
   <!-- ===== SCRIPT: nạp theo đúng thứ tự (các file dùng chung biến toàn cục, KHÔNG đổi thứ tự) ===== -->
-  <script src="heros/hero-data.js?v=202611281401"></script>   <!-- dữ liệu 18 tướng -->
+  <script src="heros/hero-data.js?v=20261129body3"></script>   <!-- dữ liệu 18 tướng -->
   <script src="cong-phap-data.js?v=2"></script>
   <script src="battle-quality.js?v=20261128d30"></script>
-  <script src="hero-perf.js?v=20261128d33"></script>
-  <script src="game.js?v=20261129-notest1"></script>
+  <script src="hero-perf.js?v=20261129body3"></script>
+  <script src="functions/rewards.js?v=20261129gift2"></script>
+  <script src="game.js?v=20261129body3"></script>
   <script src="demo.js?v=20261128bg2"></script>   <!-- DEMO tướng: idle / đánh thường / ulti -->   <!-- TOÀN BỘ JS game gộp 1 file (xem banner === trong file) -->
 </body>
 </html>

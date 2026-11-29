@@ -1,0 +1,16 @@
+name = "game-118e8-giftcode"
+main = "index.mjs"
+compatibility_date = "2026-11-29"
+preview_urls = false
+
+[vars]
+FIREBASE_PROJECT = "game-118e8"
+GAME_ORIGINS = ""
+
+[[ratelimits]]
+name = "GIFT_RATE"
+namespace_id = "1188001"
+
+[ratelimits.simple]
+limit = 10
+period = 60
