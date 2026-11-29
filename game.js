@@ -8220,6 +8220,7 @@ cfgOnApply(() => {
     // Tài khoản cũ đang trùng khóa (vd cùng 10.000): thứ tự tạm theo uid. Người đứng ĐẦU hoặc CUỐI cụm trùng tự tách khóa nhích đi
     // 1 chút (vẫn nằm giữa khóa kế bên) => thứ hạng của mọi người KHÔNG đổi, dần dần hết trùng.
     async function pvpUntie(board) {
+  if(BLANK_START)return;
       const i = board.findIndex(x => x.id === clUser.uid); if (i < 0) return;
       const K = board[i].key, tiedPrev = i > 0 && board[i - 1].key === K, tiedNext = i + 1 < board.length && board[i + 1].key === K;
       let nk = null;
@@ -8272,6 +8273,7 @@ cfgOnApply(() => {
     }
     // Sau khi thắng đối thủ đang hạng cao hơn: chèn lên ngay trên đối thủ (khóa nằm giữa người đứng trước đối thủ và đối thủ)
     async function pvpRankCloud(opp) {
+  if(BLANK_START)return; // server ranked battle only
       if (typeof clUser === 'undefined' || !clUser || !clDb || !opp || !(opp.real || opp.bot)) return;
       try {
         const board = await pvpFetchBoard();
@@ -9826,6 +9828,7 @@ async function clPush() {
 }
 // Đăng "ảnh chụp" đội hình Tỷ Võ (chỉ số đã tính đủ trang bị / Bảo Vật / cộng dồn Tỷ Võ) để tài khoản khác đấu được với mình
 async function clPublishPvp() {
+  if(BLANK_START){if(!clUser||!clDb||clReady!==clUser.uid||clSaveConflict||clWiping||clLocked)return;await mh12Functions();return mhPhoneCallable(firebase.app(),'serverEconomy')({action:'mainPvpPublish',sid:clSidGet()});}
   if (!clUser || !clDb || clReady!==clUser.uid || clSaveConflict || clWiping || clLocked) return;
   const ids = (team || []).filter(id => heroById(id)); if (!ids.length) return;
   const _tt = (typeof ttMine === 'function' && ttMine()) || null, _bn = _tt ? ttBonus(_tt.pt) : {};
@@ -10367,6 +10370,7 @@ const dvCost = lv => ({
 });
 
 function dvLearn() {
+  if(BLANK_START)return mhLegacyProgress8({op:'guildLearn',index:dvSel});
   const s = gdSt(), i = dvSel, lv = s.dv[i];
   if (GD_SKILL_UNLOCK[i] > s.dvLv) return scToast('Chưa mở');
   if (lv >= GD_SKILL_MAX[i]) return scToast('Đã tối đa');
@@ -11350,6 +11354,7 @@ cfgOnApply(() => { DS_CREATE = Math.max(0, Math.floor(cfgNum('guild2.createCost'
 const dsCdLeft = () => Math.max(0, (Number(gdBang().bangLeaveAt) || 0) + DS_CD_H * 3600e3 - Date.now());
 const dsCdText = ms => { const m = Math.ceil(ms / 60000); return (m >= 60 ? Math.floor(m / 60) + ' giờ ' : '') + (m % 60) + ' phút'; };
 function dsBadge() {   // chữ trên thanh trên cùng = tên bang (chưa vào bang thì để trống)
+  if(BLANK_START){const e=document.querySelector('.server-badge');if(e){e.textContent=dsG?.name||'';e.style.display=dsG?'':'none';}return;}
   try { const nm = dsG ? dsG.name : '', s = gdBang(); if ((s.bangName || '') !== nm) { s.bangName = nm; gdSave(s); } const e = document.querySelector('.server-badge'); if (e) { e.textContent = nm; e.style.display = nm ? '' : 'none'; } } catch (x) {}
 }
 let dsTab = 'bang', dsG = null, dsList = null, dsBusy = false;
@@ -11362,6 +11367,7 @@ async function dsTx(fn) {   // đọc → sửa → ghi nguyên tử trên bang 
   return clDb.runTransaction(async tx => { const sn = await tx.get(ref); if (!sn.exists) throw new Error('Bang không còn tồn tại'); const d = sn.data(); d.mem = d.mem || {}; d.apps = d.apps || {}; const r = fn(d); tx.set(ref, d); return r; });
 }
 function gdNews(text) {   // tin tức bang (boss, quyên góp...) — ghi lên bang chung nếu đang ở trong bang
+  if(BLANK_START)return; // server writes verified news
   try { const s = gdBang(); s.bang.news.unshift({ t: Date.now(), x: text }); s.bang.news.length = Math.min(s.bang.news.length, 30); gdSave(s); } catch (e) {}
   try { if (dsOn() && dsG) dsTx(d => dsPushNews(d, text)).catch(() => {}); } catch (e) {}
 }
@@ -11372,6 +11378,7 @@ const dsTime = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth
 // ---- Tải dữ liệu bang của mình (hoặc danh sách bang nếu chưa có bang) ----
 async function dsLoad() { await dsLoad0(); dsBadge(); }
 async function dsLoad0() {
+  if(BLANK_START){dsG=null;dsList=null;if(!dsOn())return;const s=gdBang();try{if(s.bangId){const sn=await dsRef(s.bangId).get();if(sn.exists&&sn.data().mem?.[dsUid()]){dsG={...sn.data(),id:sn.id};return;}}dsList=await dsFetchList();}catch(e){scToast(dsErr(e));}return;}
   dsG = null; dsList = null;
   if (!dsOn()) return;
   const s = gdBang(), uid = dsUid();
@@ -11412,6 +11419,7 @@ function dsRemoveMember(tx, ref, d, uid) {
   tx.set(ref, d); return false;
 }
 async function dsFetchList() {
+  if(BLANK_START){const q=await clDb.collection('guilds').orderBy('lv','desc').limit(50).get();return q.docs.map(d=>({...d.data(),id:d.id})).filter(g=>Object.keys(g.mem||{}).length).sort((a,b)=>b.lv-a.lv||(b.exp||0)-(a.exp||0));}
   const q = await clDb.collection('guilds').orderBy('lv', 'desc').limit(50).get();
   const uid = dsUid(), s = gdBang(), out = [];
   for (const dc of q.docs) {
@@ -11430,6 +11438,7 @@ function openDaiSanh() { dsTab = 'bang'; document.getElementById('ds-tabs').inne
 function dsTabSet(t) { dsTab = t; dsDraw(); }
 async function renderDaiSanh() { await dsLoad(); dsDraw(); }
 function dsNotice() {
+  if(BLANK_START){if(!dsMgr())return scToast('Không có quyền');const notice=prompt('Công cáo bang (tối đa 80 ký tự):',dsG.notice||'');if(notice!==null)return mhLegacyProgress8({op:'guildNotice',notice});return;}
   if (!dsMgr()) return scToast('Chỉ Bang Chủ / Phó Bang sửa được công cáo');
   const v = prompt('Công cáo bang (tối đa 80 ký tự):', dsG.notice || ''); if (v === null) return;
   const t = String(v).replace(/[<>&"'`]/g, '').slice(0, 80);
@@ -11445,6 +11454,7 @@ function dsDrawNoGuild() {
   document.getElementById('ds-body').innerHTML = `<div class="dv-uy">Bạn chưa có bang</div><div style="text-align:center;margin:6px 0 10px"><button class="btn-attack" ${cd ? 'disabled' : ''} onclick="dsCreate()">➕ Tạo Bang Mới (${fmtN(DS_CREATE)} ${IC_GOLD})</button></div>${cd ? `<div class="set-note" style="color:#fca5a5">Bạn vừa rời bang: còn ${dsCdText(cd)} mới được tạo bang hoặc vào bang mới.</div>` : ''}${s.bangApply ? '<div class="set-note">Bạn đang chờ Bang Chủ / Phó Bang duyệt đơn. Có thể hủy đơn để nộp bang khác.</div>' : ''}<div style="padding:0 8px">${rows || '<div class="ch-empty">Chưa có bang nào. Hãy tạo bang đầu tiên!</div>'}</div>`;
 }
 async function dsApply(id) {
+  if(BLANK_START)return mhLegacyProgress8({op:'guildApply',gid:id});
   if (dsBusy) return; const cd = dsCdLeft(); if (cd > 0) return scToast('Vừa rời bang: còn ' + dsCdText(cd) + ' mới được vào bang mới'); dsBusy = true;
   try {
     const ref = dsRef(id), uid = dsUid(), s = gdBang();
@@ -11460,11 +11470,13 @@ async function dsApply(id) {
   dsBusy = false; renderDaiSanh();
 }
 async function dsCancelApply() {
+  if(BLANK_START)return mhLegacyProgress8({op:'guildCancel'});
   const s = gdBang(); if (!s.bangApply) return;
   try { await dsRef(s.bangApply).update({ ['apps.' + dsUid()]: firebase.firestore.FieldValue.delete() }); } catch (e) {}
   s.bangApply = ''; gdSave(s); renderDaiSanh();
 }
 async function dsCreate() {
+  if(BLANK_START){const name=prompt('Tên bang mới (2-16 ký tự):',gdBang().bang.name||'');if(name!==null)return mhLegacyProgress8({op:'guildCreate',name});return;}
   if (dsBusy) return; const s = gdBang(), cd = dsCdLeft(); if (cd > 0) return scToast('Vừa rời bang: còn ' + dsCdText(cd) + ' mới được tạo bang mới');
   if (gold < DS_CREATE) return scToast('Tạo bang cần ' + fmtN(DS_CREATE) + ' Vàng');
   let name = prompt('Tên bang mới (2-16 ký tự):', s.bang.name || ''); if (name === null) return;
@@ -11501,10 +11513,12 @@ function dsDraw() {
   document.getElementById('ds-body').innerHTML = body;
 }
 function dsPromote(u) {
+  if(BLANK_START)return mhLegacyProgress8({op:'guildPromote',target:u});
   if (!dsG || dsMe().r !== 'chu') return;
   dsTx(d => { const m = d.mem[u]; if (!m || m.r === 'chu') return; m.r = m.r === 'pho' ? 'tv' : 'pho'; dsPushNews(d, `${m.n} ${m.r === 'pho' ? 'được thăng Phó Bang' : 'bị hạ xuống Thành Viên'}`); }).then(renderDaiSanh).catch(e => scToast(dsErr(e)));
 }
 function dsLeave() {
+  if(BLANK_START){if(dsG&&confirm('Rời bang '+dsG.name+'?'))return mhLegacyProgress8({op:'guildLeave'});return;}
   if (!dsG) return;
   if (!confirm('Rời bang ' + dsG.name + '?' + (dsMe().r === 'chu' ? '\nBạn là Bang Chủ: chức Bang Chủ sẽ chuyển cho Phó Bang / thành viên lâu năm nhất.' : ''))) return;
   const uid = dsUid(), ref = dsRef(dsG.id), s = gdBang();
@@ -11521,6 +11535,7 @@ function dsShop() {
   dsModal('📨 Xin Vào', `<div class="set-note">Người chơi xin vào bang • Cần cấp ${dsG.minLv || 1} • ${mgr ? 'Bạn duyệt được đơn.' : 'Chỉ Bang Chủ / Phó Bang được duyệt.'}</div>` + (ap.length ? ap.map(a => `<div class="bm-row"><div class="bm-ico">🧙</div><div class="bm-info"><b>${chEsc(a.n)}</b><small>Cấp ${a.lv} • ${dsTime(a.t)}</small></div>${mgr ? `<button class="btn-attack" onclick="dsDecide('${a.u}',1)">Duyệt</button><button class="btn-attack" style="filter:grayscale(.6)" onclick="dsDecide('${a.u}',0)">Từ chối</button>` : ''}</div>`).join('') : '<div class="ch-empty">Chưa có ai xin vào bang.</div>'));
 }
 function dsDecide(u, ok) {
+  if(BLANK_START)return mhLegacyProgress8({op:'guildDecide',target:u,accept:!!ok});
   if (!dsMgr()) return;
   dsTx(d => { const a = d.apps[u]; if (!a) return; delete d.apps[u];
     if (!ok) return;
@@ -11535,6 +11550,7 @@ function dsReq() {
   dsModal('📋 Yêu Cầu Vào Bang', `<div class="dv-uy">Cần cấp tài khoản tối thiểu: <b style="color:#fde047">${dsG.minLv || 1}</b></div>${mgr ? `<div class="gs-act"><div>Đổi yêu cầu cấp</div><input type="number" id="ds-minlv" min="1" step="1" value="${dsG.minLv || 1}" style="width:80px;text-align:center"><button onclick="dsSaveReq()">Lưu</button></div>` : '<div class="set-note">Chỉ Bang Chủ / Phó Bang đổi được yêu cầu.</div>'}`);
 }
 function dsSaveReq() {
+  if(BLANK_START)return mhLegacyProgress8({op:'guildMin',minLv:Math.floor(Number(document.getElementById('ds-minlv').value))});
   if (!dsMgr()) return; let v = Math.floor(Number(document.getElementById('ds-minlv').value)); if (!Number.isFinite(v) || v < 1) v = 1;
   dsTx(d => { d.minLv = v; dsPushNews(d, `Yêu cầu vào bang: cấp ${v}`); }).then(() => { scToast('Đã lưu yêu cầu cấp ' + v); dsClose(); renderDaiSanh(); }).catch(e => scToast(dsErr(e)));
 }
@@ -11547,6 +11563,7 @@ function dsKick() {
   dsModal('🚪 Mời Rời Bang', ms.length ? ms.map(m => `<div class="bm-row"><div class="bm-ico">${m.r === 'pho' ? '🛡️' : '🧙'}</div><div class="bm-info"><b>${chEsc(m.n)}</b><small>${DS_ROLE[m.r]} • Cấp ${m.lv}</small></div><button class="btn-attack" onclick="dsDoKick('${m.u}')">Mời rời</button></div>`).join('') : '<div class="ch-empty">Không có thành viên nào để mời rời.</div>');
 }
 function dsDoKick(u) {
+  if(BLANK_START){if(confirm('Mời thành viên rời bang?'))return mhLegacyProgress8({op:'guildKick',target:u});return;}
   const m = dsG && dsG.mem[u]; if (!m || !dsMgr() || !confirm('Mời ' + m.n + ' rời bang?')) return;
   dsTx(d => { const t = d.mem[u]; if (!t) return; if (t.r === 'chu') throw new Error('Không mời được Bang Chủ'); delete d.mem[u]; dsPushNews(d, `${t.n} bị mời rời bang`); }).then(async () => { await dsLoad(); dsDraw(); dsKick(); }).catch(e => scToast(dsErr(e)));
 }
@@ -11581,6 +11598,7 @@ function dsDonate() {
 const dsDonDone = i => { const s = gdSt(); return s.donDay === new Date().toDateString() && !!(s.don && s.don[i]); };
 const dsDonBusy = {};
 async function dsGive(i) {
+  if(BLANK_START)return mhLegacyProgress8({op:'guildDonate',index:i});
   if (!dsG) return scToast('Hãy vào bang trước khi quyên góp');
   if (dsDonDone(i)) return scToast('Hôm nay bạn đã góp loại này rồi, mai quay lại nhé');
   if (dsDonBusy[i]) return;
@@ -11612,6 +11630,7 @@ function renderBasin() {
   <div class="gs-act"><div>${IC_SILVER} ${fmtN(BASIN.silverCost)} bạc → +${fmtN(BASIN.silverAdd)} bồn</div><button onclick="basinPut(0)">Góp</button></div><div class="gs-act"><div>${IC_GOLD} ${fmtN(BASIN.goldCost)} vàng → +${fmtN(BASIN.goldAdd)} bồn</div><button onclick="basinPut(1)">Góp</button></div></div>`;
 }
 async function basinPut(k) {   // bồn là của BANG (chung); phần thưởng nhận về kho của người chơi
+  if(BLANK_START)return mhLegacyProgress8({op:'guildBasin',index:k});
   const cost = k ? BASIN.goldCost : BASIN.silverCost, add = k ? BASIN.goldAdd : BASIN.silverAdd; if ((k ? gold : silver) < cost) return scToast('Không đủ tài nguyên');
   if (!dsG) return scToast('Hãy vào bang trước');
   let full = false;
