@@ -884,7 +884,7 @@ const ghGemImg = (t, px) => `<img src="giao-dien/vat-pham-game/da-linh/${t.img}.
 let hangState = null;   // đọc lười: file này nạp trước game-state.js nên chưa có loadJSON lúc nạp
 const hangInit = () => { if (!hangState) { const s = loadJSON('hang_state'); hangState = { day: s.day || '', sweep: Math.max(0, s.sweep | 0), clear: s.clear && typeof s.clear === 'object' ? s.clear : {} }; } return hangState; };
 const hangSave = () => saveJSON('hang_state', hangState);
-function hangDay() { hangInit(); if (hangState.day !== ghToday()) { hangState.day = ghToday(); hangState.sweep = 0; hangSave(); } }
+function hangDay() { hangInit(); if (hangState.day !== ghToday()) { hangState.day = ghToday(); hangState.sweep = 0; if(!BLANK_START)hangSave(); } }
 const hangSweepLeft = () => { hangDay(); return Math.max(0, (Number(HANG_CFG.sweepPerDay) || 0) - hangState.sweep); };
 const hangWhy = i => ghLockWhy(HANG_CFG.lockMode, i === 0 || !!hangState.clear[i], hangArr('levels', i), 'Hạng ' + (HANG_TIERS[i - 1] || {}).n);
 const hangOpen = i => !hangWhy(i);
@@ -916,6 +916,7 @@ function hangGrant(tier) {   // trả chuỗi mô tả thưởng
   return `💎 +${n} ${t.name}` + (exp ? `\n✨ +${fmtN(exp)} EXP` : '') + (up ? `\n🎉 Lên cấp ${accLevel}!` : '');
 }
 function hangSweep(tier) {
+  if(BLANK_START)return mhLegacyProgress8({op:"dungeonSweep",mode:"hang",tier});
   hangDay();
   if (!hangOpen(tier - 1)) return scToast(hangWhy(tier - 1));
   if (Number(HANG_CFG.sweepNeedClear) !== 0 && !hangState.clear[tier]) return scToast('Hãy thắng hạng này 1 lần trước khi quét');
@@ -926,6 +927,7 @@ function hangSweep(tier) {
   renderHang();
 }
 function hangStart(tier) {
+  if(BLANK_START)return mhLegacyProgress8({op:"dungeonFight",mode:"hang",tier});
   hangDay();
   if (Number(HANG_CFG.on) === 0) return scToast('Hang Tụ Linh đang tạm đóng');
   const i = tier - 1; if (!hangOpen(i)) return scToast(hangWhy(i));
@@ -1042,7 +1044,7 @@ function bdApplyStats(foes, g) {   // ghLoadWave gọi: ép chỉ số boss theo
 const bdSt = {};
 function bdInit(m) { if (!bdSt[m]) { const s = loadJSON(BD_MODES[m].save); bdSt[m] = { day: s.day || '', sweep: Math.max(0, s.sweep | 0), clear: s.clear && typeof s.clear === 'object' ? s.clear : {} }; } return bdSt[m]; }
 const bdSave = m => saveJSON(BD_MODES[m].save, bdSt[m]);
-function bdDay(m) { const s = bdInit(m); if (s.day !== ghToday()) { s.day = ghToday(); s.sweep = 0; bdSave(m); } return s; }
+function bdDay(m) { const s = bdInit(m); if (s.day !== ghToday()) { s.day = ghToday(); s.sweep = 0; if(!BLANK_START)bdSave(m); } return s; }
 const bdSweepLeft = m => Math.max(0, bdN(m, 'sweepPerDay') - bdDay(m).sweep);
 const bdWhy = (m, ai) => ghLockWhy(BD_CFG[m].lockMode, ai === 1 || !!bdInit(m).clear[ai - 1], bdLvNeed(m, ai), 'Ải ' + (ai - 1));
 const bdOpen = (m, ai) => !bdWhy(m, ai);
@@ -1080,6 +1082,7 @@ function renderBD(m) {
   L.innerHTML = h;
 }
 function bdStart(m, ai) {
+  if(BLANK_START)return mhLegacyProgress8({op:"dungeonFight",mode:m,tier:ai});
   bdDay(m); const M = BD_MODES[m];
   if (Number(BD_CFG[m].on) === 0) return scToast(M.name + ' đang tạm đóng');
   if (!bdOpen(m, ai)) return scToast(bdWhy(m, ai));
@@ -1088,6 +1091,7 @@ function bdStart(m, ai) {
   ghBegin({ kind: m, tier: ai });
 }
 function bdSweep(m, ai) {
+  if(BLANK_START)return mhLegacyProgress8({op:"dungeonSweep",mode:m,tier:ai});
   bdDay(m); const M = BD_MODES[m];
   if (!bdOpen(m, ai)) return scToast(bdWhy(m, ai));
   if (bdN(m, 'sweepNeedClear') !== 0 && !bdSt[m].clear[ai]) return scToast('Hãy thắng ải này 1 lần trước khi quét');
@@ -1152,7 +1156,7 @@ let lkState = null;
 const lkKey = () => { const d = new Date(Date.now() - (Number(LK_CFG.resetHour) >= 0 ? Number(LK_CFG.resetHour) : 5) * 3600e3); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 function lkInit() {
   if (!lkState) { const s = loadJSON('lk_state'); lkState = { day: s.day || '', ai: Math.max(1, s.ai | 0 || 1), wins: Math.max(0, s.wins | 0) }; }
-  if (lkState.day !== lkKey()) { lkState.day = lkKey(); lkState.ai = 1; lkState.wins = 0; saveJSON('lk_state', lkState); }   // về ải 1 lúc resetHour hằng ngày
+  if (lkState.day !== lkKey()) { lkState.day = lkKey(); lkState.ai = 1; lkState.wins = 0; if(!BLANK_START)saveJSON('lk_state', lkState); }   // về ải 1 lúc resetHour hằng ngày
   return lkState;
 }
 const lkSave = () => saveJSON('lk_state', lkState);
@@ -1186,6 +1190,7 @@ function renderLk() {
   set('lk-note', `Không tốn thể lực • không giới hạn lượt • về Ải 1 lúc ${h}:00 mỗi ngày<br>Rớt: ${LK_CFG.qtyMin}–${LK_CFG.qtyMax} quyển ${SKB_ITEMS.map(n => gdIco(n, '📘')).join(' ')} (ngẫu nhiên)`);
 }
 function lkEnter() {
+  if(BLANK_START)return mhLegacyProgress8({op:"lkQuick"});
   lkInit();
   if (Number(LK_CFG.on) === 0) return scToast('Luận Kiếm đang tạm đóng');
   if (!team.length) { alert('Hãy chọn Đội ngũ ra trận trước!'); return; }
@@ -1229,7 +1234,7 @@ let tdState = null, tdPage = 0;
 const tdKey = () => { const d = new Date(Date.now() - (tdNum('resetHour') >= 0 ? tdNum('resetHour') : 5) * 3600e3); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 function tdInit() {
   if (!tdState) { const s = loadJSON('td_state'); tdState = { day: s.day || '', pages: s.pages && typeof s.pages === 'object' ? s.pages : {} }; }
-  if (tdState.day !== tdKey()) { tdState.day = tdKey(); tdState.pages = {}; saveJSON('td_state', tdState); }   // về Ải 1 mọi trang lúc resetHour
+  if (tdState.day !== tdKey()) { tdState.day = tdKey(); tdState.pages = {}; if(!BLANK_START)saveJSON('td_state', tdState); }   // về Ải 1 mọi trang lúc resetHour
   TD_PAGES.forEach(p => { const x = tdState.pages[p.k] = tdState.pages[p.k] || {}; x.ai = Math.max(1, x.ai | 0 || 1); x.wins = Math.max(0, x.wins | 0); x.claimed = Math.max(0, x.claimed | 0); });
   return tdState;
 }
@@ -1282,6 +1287,7 @@ function tdTick() {
 }
 setInterval(tdTick, 1000);
 function tdEnter() {
+  if(BLANK_START)return mhLegacyProgress8({op:"tdQuick"});
   tdInit();
   if (tdNum('on') === 0) return scToast('Thần Đàn đang tạm đóng');
   if (!team.length) { alert('Hãy chọn Đội ngũ ra trận trước!'); return; }
@@ -1389,7 +1395,7 @@ async function towerGo(f) {
   if (!towerOpenF(f)) return scToast(towerWhy(f));
   if (!team.length) { alert('Hãy chọn Đội ngũ ra trận trước!'); return; }
   const [sa, sb] = towerSkillRange();
-  if (BLANK_START && confirm(`Tầng ${f}: đánh nhanh server (đối thủ ảo), tính nhiệm vụ nếu thắng?`)) return mhLegacyProgress8({op:'towerQuick',floor:f});
+  if (BLANK_START) return confirm(`Tầng ${f}: đánh nhanh server (đối thủ ảo)?`) ? mhLegacyProgress8({op:'towerQuick',floor:f}) : undefined;
   if (!confirm(`Tầng ${f}: khiêu chiến 1 người chơi ngẫu nhiên (chỉ 1 trận).\nThưởng: ${sa === sb ? sa : sa + '–' + sb} vật phẩm kỹ năng ngẫu nhiên (Bí Kíp / Yếu Quyết / Vô Tự Thiên Thư)\nBắt đầu?`)) return;
   if (!pvpOpps.length) {
     try { await Promise.resolve(pvpGenOpps()); } catch (e) {}
@@ -8067,6 +8073,7 @@ cfgOnApply(() => {
    (tách từ index.html cũ — script) */
 
     function startBattleSequence(stage, battle) {
+  if(BLANK_START)return mhMainManualPve(stage,battle);
       if (document.getElementById("battle-overlay").style.display === "flex") return;
       if (!team.length) { alert('Chưa có tướng ra trận!\nHãy vào Chiêu Mộ để nhận tướng rồi xếp Đội ngũ.'); return; }
       const staCost = STA_WAVES * STA_PER_WAVE;
@@ -8423,7 +8430,8 @@ cfgOnApply(() => {
         `<div class="pi-note">Hạng hiện tại: <b>${fmtN(st.rank)}</b>. ${up ? `Chiến thắng sẽ tăng lên hạng <b>${fmtN(o.rank)}</b> - ${ot.icon} ${ot.name}` : 'Đối thủ có hạng thấp hơn hoặc bằng bạn nên chiến thắng không đổi hạng'} • Độ khó: <b style="color:${d[1]}">${d[0]}</b>${o.real ? ' • 👤 Người chơi thật' : ''}</div>` +
         `<button class="pi-go" ${!team.length ? 'disabled' : ''} onclick="pvpGo(${i})">Bắt Đầu</button>` + (BLANK_START&&(o.real||o.bot)?`<button class="pi-go" ${!team.length ? 'disabled' : ''} onclick="mhMainQuickPvp(${i})">Đánh nhanh server (tính hạng)</button>`:'')), true);
     }
-    function pvpGo(i) {   // danh sách có thể vừa tự làm mới: tìm lại đúng đối thủ theo uid
+    function pvpGo(i) {
+  if(BLANK_START)return mhMainQuickPvp(i);   // danh sách có thể vừa tự làm mới: tìm lại đúng đối thủ theo uid
       if (pvpSelUid) { const j = pvpOpps.findIndex(x => x.uid === pvpSelUid); if (j < 0) { pvClose(); return scToast('Đối thủ này không còn trong danh sách'); } i = j; }
       pvClose(); startPvp(i);
     }
@@ -8784,6 +8792,7 @@ cfgOnApply(() => {
     setInterval(luanTick, 1000);
 
     function luanStart() {
+  if(BLANK_START)return mhMainQuickLuan();
       if (!luanOn()) return;
       luanSync(); luanEnsureBoss();
       pvpBegin(luanOpp(luanState.lv), { luan: luanState.lv });
@@ -9961,7 +9970,7 @@ function clApplyCloud(cloud, uid) {
       ['lt_bag','lt_shards'].forEach(k=>{const v=_lsGet.call(localStorage,k);if(v!==null)legacyLT[k]=v;});
     }
     if (!clStrictSave && uid && clOwner() === uid && clLocalEp() === clEp) {
-      ['luan_state', 'td_state', 'eq_gem', 'ev_login', 'support_ids', 'thandan_val', 'tiendan_val', 'battle_slow'].forEach(k => { if (!Object.prototype.hasOwnProperty.call(cloudData,k)) { const v = _lsGet.call(localStorage,k); if (v !== null) legacyLT[k] = v; } });
+      ['luan_state', 'eq_gem', 'ev_login', 'support_ids', 'thandan_val', 'tiendan_val', 'battle_slow'].forEach(k => { if (!Object.prototype.hasOwnProperty.call(cloudData,k)) { const v = _lsGet.call(localStorage,k); if (v !== null) legacyLT[k] = v; } });
     }
     SV_KEYS.forEach(k => _lsDel.call(localStorage, k));
     Object.keys(cloudData).forEach(k => { if (SV_KEYS.includes(k)) _lsSet.call(localStorage, k, cloudData[k]); });
@@ -14155,16 +14164,17 @@ window.mh3UI=function(){const pets=Object.entries(mh3PetRules()).map(([id,r])=>'
 /* Đợt 4: bảng Thần Đàn thử nghiệm + nhật ký cá nhân. Không cấp thưởng từ điểm client. */
 let mh4BoardSeq=0;
 async function mh4PublishTd(k,ai,day){
+ if(BLANK_START)return;
  if(!clDb||!clUser||!TD_PAGES.some(p=>p.k===k)||!Number.isSafeInteger(ai)||ai<1)return;
  const ref=clDb.collection('mh_td_scores').doc(day+'_'+k+'_'+clUser.uid);
  try{await clDb.runTransaction(async tx=>{const d=await tx.get(ref);if(d.exists&&Number(d.data().score)>=ai)return;tx.set(ref,{uid:clUser.uid,day,kind:k,score:ai,name:String(pvName()).slice(0,80),updated:firebase.firestore.FieldValue.serverTimestamp()});});}catch(e){console.warn('Thần Đàn: chưa đồng bộ bảng thử nghiệm',e);}
 }
 window.mh4TdBoard=async function(k){
  k=TD_PAGES.some(p=>p.k===k)?k:TD_PAGES[tdTodayPage()].k;const seq=++mh4BoardSeq,day=tdKey();
- const head=pvHead('BXH Thần Đàn', 'Theo ngày • điểm tự báo cáo, chưa xác minh máy chủ')+TD_PAGES.map(p=>`<button class="btn-attack" onclick="mh4TdBoard('${p.k}')">${mhEscape(p.name)}${p.k===k?' ✓':''}</button>`).join('')+'<div id="mh4-board-body">Đang tải...</div>';
+ const head=pvHead('BXH Thần Đàn', 'Theo ngày • kết quả server xác minh')+TD_PAGES.map(p=>`<button class="btn-attack" onclick="mh4TdBoard('${p.k}')">${mhEscape(p.name)}${p.k===k?' ✓':''}</button>`).join('')+'<div id="mh4-board-body">Đang tải...</div>';
  pvShow(head);const el=document.getElementById('mh4-board-body');
  if(!clDb||!clUser){el.textContent='Cần đăng nhập và kết nối mạng.';return;}
- try{const snap=await clDb.collection('mh_td_scores').where('day','==',day).where('kind','==',k).orderBy('score','desc').limit(50).get();if(seq!==mh4BoardSeq||!el.isConnected)return;el.innerHTML=snap.empty?'Chưa có điểm được đồng bộ.':snap.docs.map((d,i)=>{const x=d.data();return `<div class="pv-row-log"><span>${i+1}. ${mhEscape(x.name||'Ẩn danh')}</span><b>Ải ${fmtN(Number(x.score)||0)}</b></div>`;}).join('');}catch(e){if(seq===mh4BoardSeq&&el.isConnected)el.textContent='Chưa đọc được bảng: cần thiết lập quyền Firestore và chỉ mục. Không có thưởng từ bảng này.';}
+ try{const snap=await clDb.collection('mh_td_scores').where('day','==',day).where('kind','==',k).orderBy('score','desc').limit(50).get();if(seq!==mh4BoardSeq||!el.isConnected)return;el.innerHTML=snap.empty?'Chưa có điểm được đồng bộ.':snap.docs.filter(d=>d.data().verified===true).map((d,i)=>{const x=d.data();return `<div class="pv-row-log"><span>${i+1}. ${mhEscape(x.name||'Ẩn danh')}</span><b>Ải ${fmtN(Number(x.score)||0)}</b></div>`;}).join('');}catch(e){if(seq===mh4BoardSeq&&el.isConnected)el.textContent='Chưa đọc được bảng: cần thiết lập quyền Firestore và chỉ mục. Không có thưởng từ bảng này.';}
 };
 /* Đợt 13 — nhật ký diễn biến Tỷ Võ. Chỉ đọc, không chạy lại engine hoặc phát thưởng. */
 let mh13Capture=null;
@@ -14284,7 +14294,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&BLANK_START&&(!mhVerif
 function mhMainQuickPve(stage,battle){if(!BLANK_START||!team.length)return scToast('Hãy xếp đội hình');return mhLegacyProgress8({op:'pveQuick',stage,battle});}
 function mhMainQuickPvp(i){if(!BLANK_START||!team.length)return scToast('Hãy xếp đội hình');const o=pvpSelUid?pvpOpps.find(x=>x.uid===pvpSelUid):pvpOpps[i];if(!(o?.real||o?.bot)||!o.uid)return scToast('Đối thủ không khả dụng');pvClose();return mhLegacyProgress8({op:'pvpQuick',opponent:o.uid});}
 function mhMainQuickBoss(){if(!BLANK_START||!team.length||!bbCur)return scToast('Hãy chọn Boss và đội hình');const [index,ct]=bbCur;document.getElementById('boss-modal').style.display='none';return mhLegacyProgress8({op:'bossQuick',index,ct:!!ct});}
-function mhMainQuickResult(r){if(r.op==='manualCancel')return r.mode==='boss'?'Đã hủy trận Boss. Lượt đã dùng không hoàn lại.':'Đã hủy trận. Thể lực đã sử dụng không hoàn lại.';if(r.op==='towerQuick')return (r.win?'THẮNG':'THUA')+' • Danh Tướng Lầu tầng '+r.floor+(r.win?' • Đã tính nhiệm vụ.':'');if(r.op==='luanQuick')return (r.win?'THẮNG':'THUA')+' • Luận Kiếm trận '+r.ai+' • Đã tính lượt tham gia.';if(r.op==='pveQuick'||r.verifiedBattle==='pveQuick')return (r.win?'THẮNG':'THUA')+' • Ải '+r.stage+' Bàn '+r.battle+' • Tốn '+r.cost+' thể lực.'+(r.win?' Bạc +'+(r.rewards?.silver||0)+' • Gạo +'+(r.rewards?.rice||0):' Không nhận thưởng.');if(r.op==='pvpQuick')return (r.win?'THẮNG':'THUA')+' • Đốm lửa '+(r.delta>=0?'+':'')+r.delta+' • Hạng '+r.rankBefore+' → '+r.rankAfter+'.';if(r.op==='bossQuick'||r.verifiedBattle==='bossQuick')return (r.win?'ĐÃ HẠ BOSS':'KẾT THÚC')+' • Sát thương '+r.damage+' • Điểm BOSS +'+r.points+' • Còn '+r.left+' lượt.';return '';}
+function mhMainQuickResult(r){if(['dungeonFight','dungeonSweep','tdQuick','lkQuick'].includes(r.op))return (r.win?'THẮNG / QUÉT XONG':'THUA')+' • Ải '+r.tier+' • '+(r.gifts||[]).map(x=>x.n+' '+(x.name||({silver:'Bạc',rice:'Gạo',hammer:'Búa',exp:'EXP'}[x.t]||x.t))).join(' • ')+(r.cost!==undefined?' • Tốn '+r.cost+' thể lực':'');if(r.op==='manualCancel')return r.mode==='boss'?'Đã hủy trận Boss. Lượt đã dùng không hoàn lại.':'Đã hủy trận. Thể lực đã sử dụng không hoàn lại.';if(r.op==='towerQuick')return (r.win?'THẮNG':'THUA')+' • Danh Tướng Lầu tầng '+r.floor+(r.win?' • Đã tính nhiệm vụ.':'');if(r.op==='luanQuick')return (r.win?'THẮNG':'THUA')+' • Luận Kiếm trận '+r.ai+' • Đã tính lượt tham gia.';if(r.op==='pveQuick'||r.verifiedBattle==='pveQuick')return (r.win?'THẮNG':'THUA')+' • Ải '+r.stage+' Bàn '+r.battle+' • Tốn '+r.cost+' thể lực.'+(r.win?' Bạc +'+(r.rewards?.silver||0)+' • Gạo +'+(r.rewards?.rice||0):' Không nhận thưởng.');if(r.op==='pvpQuick')return (r.win?'THẮNG':'THUA')+' • Đốm lửa '+(r.delta>=0?'+':'')+r.delta+' • Hạng '+r.rankBefore+' → '+r.rankAfter+'.';if(r.op==='bossQuick'||r.verifiedBattle==='bossQuick')return (r.win?'ĐÃ HẠ BOSS':'KẾT THÚC')+' • Sát thương '+r.damage+' • Điểm BOSS +'+r.points+' • Còn '+r.left+' lượt.';return '';}
 
 // Server V2 interactive PvE: choose each actor and normal/ultimate. Server never accepts damage or result.
 function mhMainQuickLuan(){if(!BLANK_START||!team.length)return scToast('Hãy xếp đội hình');return mhLegacyProgress8({op:'luanQuick'});}
