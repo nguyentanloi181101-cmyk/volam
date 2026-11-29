@@ -17,11 +17,11 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /game_config/{id} { allow read: if true; allow write: if admin(); }
-    // Closed test: backend validates session and expected version.
+    // CLOSED TEST ONLY: trusted testers can still modify local game state.
     match /saves/{uid} {
       allow get: if admin() || (own(uid) && tester());
       allow list, delete: if admin();
-      allow create, update: if admin();
+      allow create, update: if admin(); // saveProgressTest callable validates session and expected version.
     }
     match /sessions/{uid} {
       allow get: if own(uid) || admin(); allow list: if admin();
