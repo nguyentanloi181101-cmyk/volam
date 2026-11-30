@@ -5,8 +5,26 @@
    Sau mỗi lần đánh / ulti cảnh tự dựng lại sạch (xóa buff / debuff) để xem lại nhiều lần.
    Riêng Thanh Y Tiên Tử: trước khi ulti, 2 đồng đội giả tự "gục" để thấy hiệu ứng hồi sinh. */
 (function () {
-  const D = { idx: 0, enemySide: false, hero: null, allies: [], foes: [], busy: false, open: false, cpTier: null };
+  const beastNames = Object.keys(BOSS_SKILLS);
+  const D = { beast: false, idx: 0, enemySide: false, hero: null, allies: [], foes: [], busy: false, open: false, cpTier: null };
   const $ = id => document.getElementById(id);
+  const demoPortrait = (h, lazy = false) => h.body
+    ? `<img class="hero-img" src="${h.body}" data-demo-portrait="${h.id}" alt="${h.name}" decoding="async"${lazy ? ' loading="lazy"' : ''}>`
+    : h.emoji;
+  function retryPortrait(event) {
+    const img = event.target;
+    const id = img.dataset?.demoPortrait;
+    if (id === undefined) return;
+    if (!img.dataset.retried) {
+      img.dataset.retried = '1';
+      const url = new URL(img.src);
+      url.searchParams.set('retry', '1');
+      img.src = url.href;
+      return;
+    }
+    const hero = HEROES.find(h => h.id === Number(id));
+    img.replaceWith(document.createTextNode(hero?.emoji || '⚔️'));
+  }
 
   /* ================= CSS ================= */
   const css = document.createElement('style');
@@ -18,6 +36,8 @@
 .dm-card.p{border-color:#a855f7}
 .dm-card:active{transform:scale(.96)}
 .dm-card .e{aspect-ratio:1;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:40px}
+.dm-grid h3{grid-column:1/-1;margin:2px 0 0;color:#fde68a;font-size:14px}
+.dm-card .tt-img{width:100%;height:100%}
 .dm-card .e .hero-img{width:100%;height:100%;border:0;border-radius:0}
 .dm-card .n{font-size:11px;font-weight:900;color:#fff;margin-top:4px;line-height:1.15}
 .dm-card .u{font-size:9px;color:#fde68a;line-height:1.15;margin-top:2px}
@@ -33,6 +53,9 @@
 #dm-ctl .dm-info small{display:block;color:#cbd5e1;font-size:10.5px}
 #dm-ctl .dm-row{display:flex;gap:5px}
 #dm-ctl .dm-row button{flex:1 1 0;min-width:0;padding:8px 2px;font-size:13px;font-weight:900;border-radius:10px;border:2px solid #fde047;background:linear-gradient(180deg,#ea580c,#9a3412);color:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dm-skills{flex-wrap:wrap}
+#dm-skills button{flex:1 1 45%}
+#dm-skills[hidden]{display:none}
 #dm-ctl .dm-row.sm button{padding:5px 2px;font-size:12px;background:linear-gradient(180deg,#3b82f6,#1e3a8a);border-color:#bfdbfe}
 #dm-ctl .dm-row button.u{background:linear-gradient(180deg,#a855f7,#6b21a8);border-color:#e9d5ff}
 #dm-ctl .dm-row button.x{background:linear-gradient(180deg,#4b5563,#1f2937);border-color:#9ca3af}
@@ -43,21 +66,26 @@
   /* ================= MÀN CHỌN TƯỚNG ================= */
   const sc = document.createElement('div');
   sc.className = 'screen'; sc.id = 'screen-demo';
-  sc.innerHTML = '<div class="pve-header"><button class="btn-back" onclick="switchScreen(\'home\')">Trở về</button><h2 class="pve-title">Demo Tướng</h2></div>' +
-    '<div class="dm-sub">Chọn tướng để xem Đứng yên • Đánh thường • Ulti</div><div class="dm-grid" id="dm-grid"></div>';
+  sc.innerHTML = '<div class="pve-header"><button class="btn-back" onclick="switchScreen(\'home\')">Trở về</button><h2 class="pve-title">Demo</h2></div>' +
+    '<div class="dm-sub">Chọn thần thú hoặc tướng để thử kỹ năng</div><div class="dm-grid" id="dm-grid"></div>';
   document.querySelector('.main-content').appendChild(sc);
+  sc.addEventListener('error', retryPortrait, true);
+  $('bf-units').addEventListener('error', retryPortrait, true);
 
   window.openDemo = function () {
-    $('dm-grid').innerHTML = HEROES.map((h, i) =>
-      `<div class="dm-card ${(HERO_BORDER[h.id] || 'orange') === 'purple' ? 'p' : ''}" onclick="demoOpen(${i})"><div class="e">${heroIcon(h)}</div><div class="n">${h.name}</div><div class="u">${HERO_ULT_NAME[h.id] || ''}</div></div>`).join('');
+    const beasts = beastNames.map((name, i) =>
+      `<button type="button" class="dm-card p" onclick="demoOpen(${i}, true)"><div class="e">${ttImg(name)}</div><div class="n">${name}</div></button>`).join('');
+    $('dm-grid').innerHTML = '<h3>Thần thú</h3>' + beasts + '<h3>Võ hiệp</h3>' + HEROES.map((h, i) =>
+      `<div class="dm-card ${(HERO_BORDER[h.id] || 'orange') === 'purple' ? 'p' : ''}" onclick="demoOpen(${i})"><div class="e">${demoPortrait(h, true)}</div><div class="n">${h.name}</div><div class="u">${HERO_ULT_NAME[h.id] || ''}</div></div>`).join('');
     switchScreen('demo');
   };
 
   /* ================= BẢNG ĐIỀU KHIỂN TRONG TRẬN ================= */
   const ctl = document.createElement('div');
   ctl.id = 'dm-ctl';
-  ctl.innerHTML = '<div class="dm-info"><b id="dm-name"></b><em id="dm-idx"></em><span class="u" id="dm-ult"></span><small id="dm-desc"></small></div>' +
+  ctl.innerHTML = '<div class="dm-info"><b id="dm-name"></b><em id="dm-idx"></em><small id="dm-stats"></small><span class="u" id="dm-ult"></span><small id="dm-desc"></small></div>' +
     '<div class="dm-row sm"><button id="dm-prev">◀ Trước</button><button id="dm-next">Sau ▶</button><button id="dm-side"></button><button id="dm-slow"></button></div><div class="dm-row sm"><select id="dm-cp" style="width:100%;background:#162449;color:white"><option value="-1">Công Pháp đang sở hữu</option><option value="0">Gốc</option><option value="1">Hoàng</option><option value="2">Huyền</option><option value="3">Địa</option><option value="4">Thiên</option></select></div>' +
+    '<div class="dm-row sm" id="dm-skills" hidden>' + [0, 1, 2, 3].map(i => '<button type="button" data-skill="' + i + '"></button>').join('') + '</div>' +
     '<div class="dm-row"><button data-a="idle">Đứng Yên</button><button data-a="atk">Đánh Thường</button><button data-a="ult" class="u">Ulti</button><button data-a="blast" style="display:none">Tự bạo</button><button id="dm-exit" class="x">Thoát</button></div>';
   $('battle-overlay').appendChild(ctl);
 
@@ -70,14 +98,20 @@
   function build() {
     $('bf-units').innerHTML = '';
     try { ttSetupUI(null, null); } catch (e) {}
+    const skillRow = $("dm-skills");
+    skillRow.hidden = !D.beast;
+    $("dm-cp").parentElement.style.display = D.beast ? "none" : "";
+    ctl.querySelector("[data-a=ult]").style.display = D.beast ? "none" : "";
+    if (D.beast) { buildBeast(skillRow); return; }
     const h = HEROES[D.idx], s = heroBattleStats(h.id, true, {});
     const es = D.enemySide, hs = es ? 'enemy' : 'hero', fs = es ? 'hero' : 'enemy', mx = x => es ? 100 - x : x;
     const T = HERO_POS[3].map(p => [mx(p[0]), p[1] + HERO_DY]);            // tướng đứng trước, 2 đồng đội giả phía sau
     const F = HERO_POS[5].map(p => [mx(100 - p[0]), p[1] + HERO_DY]);      // 5 cọc gỗ phía đối diện
 
     const tier=D.cpTier===null?cpLevel(h.id):D.cpTier;
-    const u = makeUnit(hs, heroIcon(h), T[0][0], T[0][1], s.hp, s.atk, false, h.name);
-    Object.assign(u, { id: h.id, emoji: heroIcon(h), def: s.def, spd: s.spd, dodge: s.dodge, acc: s.acc, crit: s.crit, critDmg: s.critDmg, tough: s.tough, pierce: s.pierce, tia: s.tia || 1, block: s.block, regen: 0,
+    const portrait = demoPortrait(h);
+    const u = makeUnit(hs, portrait, T[0][0], T[0][1], s.hp, s.atk, false, h.name);
+    Object.assign(u, { id: h.id, emoji: portrait, def: s.def, spd: s.spd, dodge: s.dodge, acc: s.acc, crit: s.crit, critDmg: s.critDmg, tough: s.tough, pierce: s.pierce, tia: s.tia || 1, block: s.block, regen: 0,
       sk: skillMultOf(getProg(h.id).sk,h.id,undefined,tier), cpTier:tier, alwaysUlt: !!h.alwaysUlt, taunt: !!h.taunt, prio2: !!h.prio2, rage: h.startRage || 0, acted: false });
     if (es) u.isHero = true;
     grantStart(u);
@@ -91,6 +125,7 @@
 
     $('dm-name').textContent = h.name;
     $('dm-idx').textContent = (D.idx + 1) + '/' + HEROES.length + ' • ' + (ROLE_NAME[roleOf(h.id)] || '');
+    $('dm-stats').textContent = `HP ${fmtN(s.hp)} · Công ${fmtN(s.atk)} · Thủ ${fmtN(s.def)} · Tốc ${fmtN(s.spd)}`;
     $('dm-ult').textContent = '💥 ' + (HERO_ULT_NAME[h.id] || 'Tuyệt kỹ');
     let d = ''; try { d = heroUltShort(h.id,tier) || ''; } catch (e) {}
     $('dm-desc').textContent = d;
@@ -98,7 +133,27 @@
     try { refreshPanel(); } catch (e) {}
   }
 
-  window.demoOpen = function (i) {
+  function buildBeast(skillRow) {
+    const name = beastNames[D.idx];
+    const ownSide = D.enemySide ? 'enemy' : 'hero';
+    const targetSide = D.enemySide ? 'hero' : 'enemy';
+    D.hero = makeBeastUnit(ownSide, name, false, D.enemySide ? 76 : 24, 50, 20000, 3000);
+    D.hero.acc = 99999;
+    const target = makeUnit(targetSide, '🪵', D.enemySide ? 24 : 76, 50, 1e9, 0, true, 'Cọc gỗ');
+    D.allies = []; D.foes = [target];
+    waveUnits = D.enemySide ? { heroes: D.foes, enemies: [D.hero] } : { heroes: [D.hero], enemies: D.foes };
+    skillRow.querySelectorAll("button").forEach((button, i) => { button.textContent = BOSS_SKILLS[name].names[i]; });
+    ctl.querySelector("[data-a=blast]").style.display = "none";
+    $("dm-name").textContent = name;
+    $("dm-idx").textContent = (D.idx + 1) + "/" + beastNames.length;
+    $("dm-stats").textContent = "";
+    $("dm-ult").textContent = "";
+    $("dm-desc").textContent = "";
+    updateSide();
+  }
+
+  window.demoOpen = function (i, beast = false) {
+    D.beast = beast;
     D.idx = i; D.open = true; D.busy = false;
     battleToken++;
     pvp = null; bossB = null; ghB = null; busy = false; isPlayerTurn = false; battleFast = false; ultTimeScale = 1;
@@ -131,7 +186,13 @@
     D.busy = true; setBtns(false);
     const tok = battleToken, u = D.hero;
     try {
-      if (kind === 'blast' && u.id === 61813) {
+      if (D.beast) {
+        if (Number.isInteger(kind)) await BOSS_SKILLS[beastNames[D.idx]].fn(u, tok, kind, D.foes);
+        else {
+          await attack(u, D.foes, 1, u.atk, tok);
+          if (tok === battleToken) await sleep(250);
+        }
+      } else if (kind === 'blast' && u.id === 61813) {
         hit(u, u.hp - Math.max(1, Math.floor(u.max * .09)), true, null, true);
         await sleep(1000);
       } else if (kind === 'ult') {
@@ -150,8 +211,9 @@
   }
 
   ctl.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => act(b.dataset.a)));
+  ctl.querySelectorAll('[data-skill]').forEach(b => b.addEventListener('click', () => act(Number(b.dataset.skill))));
   $('dm-exit').addEventListener('click', close);
-  const nav = d => { if (D.busy) return; D.idx = (D.idx + d + HEROES.length) % HEROES.length; battleToken++; build(); prepareDemo(); };
+  const nav = d => { if (D.busy) return; const count = D.beast ? beastNames.length : HEROES.length; D.idx = (D.idx + d + count) % count; battleToken++; build(); prepareDemo(); };
   $('dm-prev').addEventListener('click', () => nav(-1));
   $('dm-next').addEventListener('click', () => nav(1));
   $('dm-side').addEventListener('click', () => { if (D.busy) return; D.enemySide = !D.enemySide; battleToken++; build(); prepareDemo(); });

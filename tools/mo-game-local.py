@@ -6,15 +6,28 @@ import re, os, webbrowser, argparse, json, threading
 
 class Handler(SimpleHTTPRequestHandler):
     index_lock=threading.Lock(); cached_index={}; cached_stamp=None
+    @staticmethod
+    def read_worker_table(path, name):
+        prefix=f'const {name} = '
+        with path.open(encoding='utf-8-sig') as worker:
+            for line in worker:
+                if line.startswith(prefix):
+                    return json.loads(line.removeprefix(prefix).strip().removesuffix(';'))
+        raise ValueError(f'Missing {name} in {path}')
+
     @classmethod
     def get_index(cls):
-        p=Path('asset-bin/native-index.json')
-        try: st=p.stat(); stamp=(str(p.resolve()),st.st_mtime_ns,st.st_size)
-        except FileNotFoundError: return {}
+        hero_worker=Path('hero-binary-sw.js')
+        extra_worker=Path('extra-assets-sw.js')
+        sources=[hero_worker,extra_worker]
+        stamp=tuple((str(path.resolve()),path.stat().st_mtime_ns) for path in sources)
         with cls.index_lock:
             if stamp!=cls.cached_stamp:
-                data=json.loads(p.read_text(encoding='utf-8-sig'))
-                if not isinstance(data,dict): raise ValueError('Bad BIN index')
+                data=cls.read_worker_table(extra_worker,'EXTRA_ASSETS')
+                for slug,files in cls.read_worker_table(hero_worker,'RANGES').items():
+                    pack=f'heros/{slug}/{slug}.bin'
+                    for name,(offset,size,mime,_) in files.items():
+                        data[f'heros/{slug}/{name}']=dict(pack=pack,offset=offset,size=size,mime=mime)
                 cls.cached_index=data;cls.cached_stamp=stamp
             return cls.cached_index
     def end_headers(self):
@@ -63,7 +76,7 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--root',default=str(Path(__file__).resolve().parent.parent));p.add_argument('--port',type=int,default=8765);p.add_argument('--no-browser',action='store_true');args=p.parse_args();os.chdir(args.root)
     if not Path('index.html').is_file():raise SystemExit('Missing index.html; choose game folder')
-    if not Path('asset-bin/native-index.json').is_file(): print('WARNING: BIN index missing; original images only.')
+    Handler.get_index()
     server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler);url=f'http://127.0.0.1:{args.port}/index.html';print(url,flush=True)
     if not args.no_browser:webbrowser.open(url)
     try:server.serve_forever()

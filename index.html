@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Mộng Huyễn Giang Hồ - Full Game</title>
-  <link rel="stylesheet" href="game.css?v=20261129body2">   <!-- TOÀN BỘ CSS game gộp 1 file (xem banner === trong file) -->
+  <link rel="stylesheet" href="game.css?v=20261129boss3">   <!-- TOÀN BỘ CSS game gộp 1 file (xem banner === trong file) -->
   <style id="bf-icon-size">
     /* Icon trạng thái trên đầu tướng trong trận (choáng, độc, chảy máu, buff/debuff...). Muốn to/nhỏ hơn: đổi 2 số --bf-ic và --bf-ic-n */
     :root { --bf-ic: 26px; --bf-ic-n: 15px; --bf-lift: -22px; }  /* --bf-lift: số âm càng lớn thì icon càng cao hơn đầu tướng */
@@ -27,7 +27,7 @@
 (function(){if(location.hostname==='appassets.androidplatform.net'||!('serviceWorker' in navigator)||!window.isSecureContext)return;
  const sw=navigator.serviceWorker;let reloaded=false;
  sw.addEventListener('controllerchange',function(){if(!reloaded){reloaded=true;location.reload();}});
- sw.register('./hero-binary-sw.js?v=20261129body3',{scope:'./',updateViaCache:'none'}).catch(function(e){console.warn('HBN1 fallback:',e);});
+ sw.register('./hero-binary-sw.js?v=20261129roster1',{scope:'./',updateViaCache:'none'}).catch(function(e){console.warn('HBN1 fallback:',e);});
 })();</script>
   <link rel="stylesheet" href="battle-quality.css?v=20261129ltp3">
 </head>
@@ -454,7 +454,7 @@
   <script src="battle-quality.js?v=20261128d30"></script>
   <script src="hero-perf.js?v=20261129body3"></script>
   <script src="functions/rewards.js?v=20261129gift2"></script>
-  <script src="game.js?v=20261129body3"></script>
-  <script src="demo.js?v=20261128bg2"></script>   <!-- DEMO tướng: idle / đánh thường / ulti -->   <!-- TOÀN BỘ JS game gộp 1 file (xem banner === trong file) -->
+  <script src="game.js?v=20261129beastfx1"></script>
+  <script src="demo.js?v=20261129roster1"></script>   <!-- DEMO tướng: idle / đánh thường / ulti -->   <!-- TOÀN BỘ JS game gộp 1 file (xem banner === trong file) -->
 </body>
 </html>

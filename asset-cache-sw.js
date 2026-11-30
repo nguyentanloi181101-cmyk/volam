@@ -42,6 +42,16 @@ const HBNAssetCache = (()=>{
     }finally{if(probes.get(key)===probe)probes.delete(key);resolveProbe(fullBytes);}
   }
   const rangeKnown=new Set();
+  async function reloadAsset(e){
+    const r=await fetch(packURL(e),{cache:'reload',headers:{Range:`bytes=${e.offset}-${e.offset+e.size-1}`}});
+    if(r.status===206){
+      const range=r.headers.get('Content-Range')||'';
+      if(!range.startsWith(`bytes ${e.offset}-${e.offset+e.size-1}/`))throw Error('range mismatch');
+      return checked(await r.arrayBuffer(),e);
+    }
+    if(r.status===200)return checked(slice(await readFull(r),e),e);
+    throw Error('pack HTTP '+r.status);
+  }
   async function get(req,e){
     const key=e.sha256+':'+e.size, gen=epoch;const cached=touch(assets,key);if(cached){counts.hit++;return cached;}
     if(pending.has(key)){counts.joined++;return pending.get(key);}counts.miss++;
@@ -49,10 +59,13 @@ const HBNAssetCache = (()=>{
       let b;
       try{b=await checked(await network(e,gen),e);}
       catch(error){
-        // Legacy loose assets are accepted only if identical to the manifest.
-        const r=await fetch(new Request(req.url,{method:'GET',cache:'no-cache'}));
-        if(!r.ok||r.status!==200)throw error;
-        b=await checked(await r.arrayBuffer(),e);
+        try{b=await reloadAsset(e);}
+        catch{
+          // Legacy loose assets are accepted only if identical to the manifest.
+          const r=await fetch(new Request(req.url,{method:'GET',cache:'reload'}));
+          if(!r.ok||r.status!==200)throw error;
+          b=await checked(await r.arrayBuffer(),e);
+        }
       }
       remember(assets,key,b,ASSET_LIMIT,'asset',gen);return b;
     })();pending.set(key,task);try{return await task;}finally{if(pending.get(key)===task)pending.delete(key);}
